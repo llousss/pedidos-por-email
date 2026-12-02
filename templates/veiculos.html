@@ -1,0 +1,65 @@
+{% extends 'base.html' %}
+{% block titulo %}Veículos · Programação de carga{% endblock %}
+{% block classe_main %}conteudo largo{% endblock %}
+
+{% block conteudo %}
+<div class="cab-veiculos">
+  <div>
+    <h1>Veículos</h1>
+    <p class="sutil">Placa, motorista e saída de cada carga. Com placa ativa, o Cadastrar grava a PC e a PV; sem placa, só a PC,
+      e ela fica em "PC sem PV" até você colocar a placa.</p>
+  </div>
+  <form class="periodo" method="get" action="{{ url_for('veiculos') }}" data-periodo-veiculos>
+    <label for="periodo-veiculos" class="sutil">Período</label>
+    <select id="periodo-veiculos" name="dias">
+      {% for n, rotulo in periodos %}<option value="{{ n }}" {{ 'selected' if periodo.dias == n }}>{{ rotulo }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+
+<section class="resumo resumo-veiculos" aria-label="Resumo">
+  <button type="button" class="numero ok" data-quadro="prontas"><b data-r="pc_pv">–</b><span>prontas para PC + PV</span></button>
+  <button type="button" class="numero" data-quadro="sopc"><b data-r="so_pc">–</b><span>prontas sem placa (só PC)</span></button>
+  <button type="button" class="numero alerta" data-quadro="atencao"><b data-r="atencao">–</b><span>pedem sua atenção</span></button>
+  <button type="button" class="numero azul" data-quadro="pcsempv"><b data-r="pc_sem_pv">–</b><span>PCs esperando veículo</span></button>
+  <button type="button" class="numero" data-quadro="pv"><b data-r="pv">–</b><span data-r-texto="pv">PVs no período</span></button>
+</section>
+
+<div class="barra-veiculos">
+  <div class="filtros" role="group" aria-label="Mostrar">
+    {% for chave, rotulo in [('todas', 'Todas'), ('confirmadas', 'Confirmadas sem PC/PV'), ('semplaca', 'Sem placa'), ('complaca', 'Com placa'), ('pcsempv', 'PC sem PV'), ('pv', 'PV gerada'), ('atencao', 'Pedem atenção')] %}
+    <button type="button" class="filtro" data-filtro="{{ chave }}" aria-pressed="{{ 'true' if chave == 'todas' else 'false' }}">{{ rotulo }} <span class="contagem" data-filtro-n="{{ chave }}"></span></button>
+    {% endfor %}
+  </div>
+  <div class="acoes">
+    <label class="sr" for="busca-veiculos">Buscar</label>
+    <input type="search" id="busca-veiculos" data-busca-veiculos placeholder="Buscar placa, PC, OT, cliente, destino…" autocomplete="off">
+    <button class="botao primario" type="button" data-cadastrar-lote disabled>Cadastrar as prontas</button>
+  </div>
+</div>
+<p class="sutil nota-veiculos" data-nota-veiculos>Carregando…</p>
+
+<div class="tabela-rolagem">
+  <table class="veiculos" aria-label="Cargas e veículos">
+    <thead><tr>
+      <th scope="col">Carga</th><th scope="col">Destino</th><th scope="col">Coleta</th><th scope="col">Pedido</th>
+      <th scope="col">Placa · carreta</th><th scope="col">Motorista</th><th scope="col">Saída da PV</th>
+      <th scope="col">WhatsApp</th><th scope="col">O que acontece</th>
+    </tr></thead>
+    <tbody data-linhas></tbody>
+  </table>
+</div>
+<p class="vazio" data-vazio-veiculos hidden></p>
+
+<dialog id="confirmar-lote-veiculos" class="dialogo largo" aria-labelledby="lote-veiculos-titulo">
+  <h2 id="lote-veiculos-titulo">Cadastrar <span data-lote-n></span> no ERP?</h2>
+  <ul class="lista-lote" data-lote-lista></ul>
+  <p class="sutil" data-lote-resumo></p>
+  <p class="sutil">Uma de cada vez; se uma falhar, as seguintes não são gravadas.</p>
+  <div class="acoes"><button class="botao" type="button" data-fechar>Cancelar</button>
+    <button class="botao primario" type="button" data-lote-ok>Cadastrar</button></div>
+</dialog>
+<script type="application/json" id="dados-veiculos">{{ {'consulta': periodo.consulta, 'simulacao': simulacao, 'pickups': pickups}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}<script>iniciarVeiculos();</script>{% endblock %}

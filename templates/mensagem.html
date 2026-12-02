@@ -1,0 +1,259 @@
+{% extends 'base.html' %}
+{% block titulo %}{{ m.cliente }} · Programação de carga{% endblock %}
+{% block classe_main %}tela-mensagem{% endblock %}
+
+{% macro selo(par) %}
+  {%- if par.estado == 'ok' -%}<span class="selo ok" title="{{ par.origem.detalhe }}">✓ ok</span>
+  {%- elif par.estado == 'confira' -%}<button class="acao-btn confirmar" type="button" data-confirmar title="Manter este valor e marcar como conferido (C confirma todos da carga)">✓ Confirmar</button>
+  {%- elif par.estado == 'falta' -%}<span class="selo falta">✕ falta</span>
+  {%- endif -%}
+{% endmacro %}
+
+{% macro linha_par(par) %}
+<tr data-par="{{ par.chave }}" data-editor="{{ par.editor }}" class="estado-{{ par.estado }}"
+    data-valor="{{ par.valor if par.valor is not none else '' }}"
+    {% if par.candidatos %}data-candidatos='{{ par.candidatos|tojson }}'{% endif %}
+    {% if par.extra %}data-extra='{{ par.extra|tojson }}'{% endif %}>
+  <th scope="row" class="rot-campo">{{ par.campo }}</th>
+  <td class="email-v"><span class="rot-mobile">No e-mail: </span>{{ par.email }}</td>
+  <td class="seta" aria-hidden="true">→</td>
+  <td class="erp-v"><span data-texto>{{ par.erp or '—' }}</span>
+    <span class="origem origem-{{ par.origem.tipo }}" title="{{ par.origem.detalhe }}"><i aria-hidden="true">{{ par.origem.icone }}</i><span data-origem>{{ par.origem.rotulo }}</span><span class="sr" data-origem-detalhe>{% if par.origem.detalhe %}: {{ par.origem.detalhe }}{% endif %}</span></span></td>
+  <td class="acao"><div class="acoes-campo">{{ selo(par) }}{% if par.limpavel %}<button class="acao-btn limpar" type="button" data-limpar title="Deixar {{ par.campo|lower }} em branco no ERP">✕ Limpar</button>{% endif %}<button class="acao-btn" type="button" data-editar>{{ 'Trocar' if par.editor.startswith('busca') or par.editor in ('frota', 'tipo_operacao') else 'Editar' }}</button></div></td>
+</tr>
+{% endmacro %}
+
+{% macro linha_leitura(par) %}
+<tr data-par="{{ par.chave }}">
+  <th scope="row" class="rot-campo">{{ par.campo }}</th>
+  <td class="email-v"><span class="rot-mobile">No e-mail: </span>{{ par.email }}</td>
+  <td class="seta" aria-hidden="true">→</td>
+  <td class="erp-v"><span data-texto>{{ par.erp or '—' }}</span>
+    <span class="origem origem-{{ par.origem.tipo }}" title="{{ par.origem.detalhe }}"><i aria-hidden="true">{{ par.origem.icone }}</i><span data-origem>{{ par.origem.rotulo }}</span><span class="sr">{% if par.origem.detalhe %}: {{ par.origem.detalhe }}{% endif %}</span></span></td>
+</tr>
+{% endmacro %}
+
+{% macro carga(v) %}
+<article class="carga cor-{{ v.cor }}" id="carga-{{ v.id }}" data-carga="{{ v.id }}" data-n="{{ v.n }}" data-situacao="{{ v.situacao }}">
+  <div class="linha-carga" {% if v.status == 'pendente' or v.pares %}tabindex="0" role="button" aria-expanded="{{ 'true' if v.abrir and v.status == 'pendente' else 'false' }}" aria-controls="aberta-{{ v.id }}"{% else %}tabindex="-1" role="group"{% endif %}
+       aria-label="Carga {{ v.n }}, ref. {{ v.ref or 'sem referência' }}, {{ v.destino }}, {{ v.rotulo_situacao }}">
+    <span class="n">{{ v.n }}</span>
+    <span class="ref mono" data-c="ref" title="{{ v.ref or '' }}">{{ v.ref or '—' }}</span>
+    <span class="dest"><b data-c="destino" title="{{ v.destino }}">{{ v.destino }}</b><span data-c="cidade">{{ v.cidade }}</span></span>
+    <span class="prod"><span class="prod-nome" data-c="produto" title="{{ v.produto }}">{{ v.produto }}</span><span class="sutil" data-c="produto_extra">{{ v.produto_extra }}</span></span>
+    <span class="peso num" data-c="peso">{{ v.peso }}</span>
+    {% if v.status in ('cadastrada', 'gravando') %}
+      <span class="feito" {% if v.cadastro.codigo %}data-pc="{{ v.cadastro.codigo }}" data-pc-n="{{ v.n }}" data-pc-ref="{{ v.ref or '' }}"{% endif %}>PC {% if v.cadastro.codigo %}<button type="button" class="pc-mini mono pc-codigo" data-copiar="{{ v.cadastro.codigo }}" title="Copiar o número da PC" aria-label="Copiar PC {{ v.cadastro.codigo }}">{{ v.cadastro.codigo }}</button>{% else %}<b class="mono pc-codigo">…</b>{% endif %} · {{ v.cadastro.usuario }} <span class="sutil">{{ v.cadastro.quando }}</span>{% if v.status == 'cadastrada' %}{% if v.codigo_pv %} · PV <button type="button" class="pc-mini mono" data-copiar="{{ v.codigo_pv }}" title="Copiar o número da PV" aria-label="Copiar PV {{ v.codigo_pv }}">{{ v.codigo_pv }}</button> <a class="pdf-oc" href="{{ url_for('ordem_coleta_pdf', cod_pv=v.codigo_pv) }}" title="Baixar a ordem de coleta da PV {{ v.codigo_pv }} (PDF)" aria-label="Baixar a ordem de coleta da PV {{ v.codigo_pv }}">PDF</a>{% else %} · <a class="sem-pv" href="{{ url_for('veiculos') }}#carga-{{ v.id }}">sem PV: informar placa →</a>{% endif %}{% endif %}</span>
+    {% elif v.status == 'descartada' %}
+      <span class="feito sutil">descartada por {{ v.cadastro.usuario or '—' }}</span>
+    {% else %}
+      <span class="col"><span class="num" data-c="coleta">{{ v.coleta or '—' }}</span><span class="vei" data-c="veiculo">{{ v.veiculo }}</span></span>
+    {% endif %}
+    <span class="status s-{{ v.situacao }}" data-c="situacao"><i aria-hidden="true">{{ v.icone_situacao }}</i> {{ v.rotulo_situacao }}</span>
+    <span class="porque s-{{ v.situacao }}-texto" data-c="porque" {% if not v.porque %}hidden{% endif %}>{{ v.porque }}</span>
+  </div>
+  {% if v.status == 'pendente' %}
+  <div class="aberta" id="aberta-{{ v.id }}" {% if not v.abrir %}hidden{% endif %}>
+    <div class="trecho-local" hidden></div>
+    {% if v.duplicadas %}
+    <div class="caixa alerta-dup" role="note">
+      <p><b>⚠ Esta referência já está no ERP.</b></p>
+      <ul>{% for d in v.duplicadas %}
+        <li><b>PC <span class="mono">{{ d.codigo }}</span></b>
+          {%- if d.pv %} · <b>PV <span class="mono">{{ d.pv }}</span></b>{% if d.placa_pv %} (placa {{ d.placa_pv }}){% endif %}{% else %} · <span class="sutil">ainda sem PV</span>{% endif %} — cadastrada por {{ d.usuario or '?' }} em {{ d.quando }}{% if d.dias is not none %} ({{ 'hoje' if d.dias == 0 else 'há ' ~ d.dias ~ ' dia' ~ ('s' if d.dias != 1) }}){% endif %}{% if d.ref %} · ref. <span class="mono">{{ d.ref }}</span>{% endif %}</li>
+      {% endfor %}</ul>
+      {% set recente = v.duplicadas|selectattr('dias', 'ne', none)|selectattr('dias', 'le', 30)|list %}
+      <p class="sutil-forte">{% if recente %}Cadastrada há pouco: provavelmente é <b>a mesma carga</b> (e-mail reenviado). Nesse caso, descarte.
+        {% else %}Cadastro antigo: pode ser <b>referência reaproveitada</b> pelo cliente.{% endif %}</p>
+      <label class="aceitar"><input type="checkbox" data-aceitar value="{{ v.duplicadas|map(attribute='codigo')|join(',') }}">
+        É outra carga — cadastrar mesmo assim com a mesma referência</label>
+    </div>
+    {% endif %}
+    <div class="motivos" {% if not v.motivos %}hidden{% endif %}>
+      <b data-motivos-titulo>{{ v.motivos|length }} ponto{{ 's' if v.motivos|length != 1 }} para conferir</b> — confirme ou troque:
+      <ul data-motivos>{% for t in v.motivos %}<li>{{ t }}</li>{% endfor %}</ul>
+      {% if v.parecidas and not v.parecidas_conferidas %}<button class="botao peq" type="button" data-confirmar-chave="parecidas">Conferi: não é repetida</button>{% endif %}
+    </div>
+    <table class="pares">
+      <thead><tr><th scope="col">Campo</th><th scope="col">No e-mail</th><th aria-hidden="true"></th><th scope="col">Vai para o ERP · origem</th><th><span class="sr">Ação</span></th></tr></thead>
+      <tbody>{% for par in v.pares if par.principal %}{{ linha_par(par) }}{% endfor %}</tbody>
+      <tbody class="secundarios" id="sec-{{ v.id }}" hidden>{% for par in v.pares if not par.principal %}{{ linha_par(par) }}{% endfor %}</tbody>
+    </table>
+    {% set sec = v.pares|rejectattr('principal')|list %}
+    {% if sec %}<button class="mais" type="button" data-mais aria-expanded="false" aria-controls="sec-{{ v.id }}">▸ Mais {{ sec|length }} campo{{ 's' if sec|length != 1 }}: {{ sec|map(attribute='campo')|join(', ') }}</button>{% endif %}
+    <section class="bloco-veiculo" data-bloco-veiculo="{{ v.id }}" data-vid="{{ v.id }}" aria-label="Veículo da PV da carga {{ v.n }}"></section>
+    <div class="rodape-carga">
+      <button class="botao {{ '' if recente is defined and recente else 'discreto' }} peq" type="button" data-descartar>{{ 'Descartar: já está no ERP' if v.duplicadas else 'Descartar carga' }}</button>
+      <div class="acoes">
+        <button class="botao peq" type="button" data-confirmar-todos {% if not v.pares|selectattr('estado', 'equalto', 'confira')|list %}hidden{% endif %}>Confirmar tudo <kbd>C</kbd></button>
+        <button class="botao primario peq" type="button" data-cadastrar {% if v.situacao == 'falta' %}aria-disabled="true" title="Falta dado obrigatório: preencha os campos marcados com ✕ falta"{% endif %}>Cadastrar carga {{ v.n }} <kbd>Ctrl</kbd>+<kbd>↵</kbd></button>
+      </div>
+    </div>
+  </div>
+  {% elif v.pares %}
+  {#- Já gravada ou descartada: os campos como estavam no cadastro, só para consulta. -#}
+  <div class="aberta leitura" id="aberta-{{ v.id }}" hidden>
+    <div class="trecho-local" hidden></div>
+    <p class="leitura-nota">{{ 'Como foi gravado no ERP — só consulta; para mudar, altere a PC no ERP.' if v.status != 'descartada' else 'Como estava quando foi descartada — só consulta.' }}
+      {% if v.status == 'descartada' %}<button class="botao peq" type="button" data-restaurar-carga="{{ v.id }}">Voltar para conferência</button>{% endif %}</p>
+    <table class="pares">
+      <thead><tr><th scope="col">Campo</th><th scope="col">No e-mail</th><th aria-hidden="true"></th><th scope="col">{{ 'Foi para o ERP' if v.status != 'descartada' else 'Proposta' }} · origem</th></tr></thead>
+      <tbody>{% for par in v.pares %}{{ linha_leitura(par) }}{% endfor %}</tbody>
+    </table>
+  </div>
+  {% endif %}
+</article>
+{% endmacro %}
+
+{% block conteudo %}
+{% set c = contadores %}
+<div class="barra-msg">
+  <div class="dentro">
+    <div class="titulo-msg">
+      {% if volta_veiculos %}<a href="{{ url_for('veiculos') }}" class="voltar" data-voltar-veiculos>← Veículos</a>{% else %}<a href="{{ url_for('fila') }}" class="voltar">← Fila</a>{% endif %}
+      <h1 title="{{ m.assunto }}">{{ m.cliente }} · {{ m.assunto or '(sem assunto)' }}</h1>
+      <div class="meta">{{ m.remetente_nome or m.remetente }}{% if m.encaminhada_por %} · encaminhado por {{ m.encaminhada_por }}{% endif %}
+        · {{ m.recebido_em[8:10] }}/{{ m.recebido_em[5:7] }} {{ m.recebido_em[11:16] }}
+        {% if m.autenticado == 1 %}· <span title="SPF/DKIM verificados pelo Gmail">✓ verificado</span>{% elif m.origem == 'upload' %}· enviado {{ 'por ' ~ m.enviado_por if m.enviado_por }}{% endif %}
+        {% if m.extrator %}· {{ {'alfa_ot': 'layout Alfa (OT)', 'beta_sap': 'ordem de expedição Beta', 'ia': 'lido pela IA — confira tudo'}[m.extrator] or m.extrator }}{% endif %}
+        {% for a in m.anexos %}· <a href="{{ url_for('anexo', anexo_id=a.id) }}" target="_blank" rel="noopener">📄 {{ a.nome }}</a>{% endfor %}</div>
+    </div>
+    {% if c.total %}
+    <div class="contadores">
+      <span class="cont"><b data-cont="total">{{ c.total }}</b> carga{{ 's' if c.total != 1 }}</span>
+      <a class="cont ok" href="#g-prontas"><b data-cont="pronta">{{ c.pronta }}</b> prontas</a>
+      <a class="cont conf" href="#g-atencao"><b data-cont="pede_conferir">{{ c.pede_conferir }}</b> conferir</a>
+      <a class="cont dup" href="#g-atencao" {% if not c.duplicada %}hidden{% endif %}><b data-cont="duplicada">{{ c.duplicada }}</b> ref. já existe</a>
+      <a class="cont" href="#g-resolvidas"><b data-cont="cadastrada">{{ c.cadastrada }}</b> no ERP</a>
+    </div>
+    {% endif %}
+    <div class="acoes">
+      {% if c.total %}<button class="botao discreto atalhos" type="button" data-atalhos aria-haspopup="dialog" title="Atalhos de teclado">Atalhos <kbd>?</kbd></button>{% endif %}
+      {% if m.status not in ('concluida', 'descartada', 'ignorada') %}<button class="botao discreto" type="button" data-descartar-mensagem="{{ m.id }}">Não é programação</button>{% endif %}
+      {% if c.total %}<button class="botao primario" type="button" id="cadastrar-prontas" {% if not c.pronta %}disabled{% endif %}>Cadastrar as <span data-cont="pronta">{{ c.pronta }}</span> prontas</button>{% endif %}
+    </div>
+  </div>
+  <div class="progresso" role="progressbar" aria-label="Cargas resolvidas" aria-valuemin="0" aria-valuemax="{{ c.total }}" aria-valuenow="{{ c.resolvidas }}">
+    <i style="width: {{ (100 * c.resolvidas / c.total)|round(1) if c.total else 0 }}%"></i></div>
+</div>
+
+<div class="revisao" data-mensagem="{{ m.id }}">
+  <section class="painel email" aria-label="E-mail original">
+    <h2>E-mail</h2>
+    {% for s in segmentos %}
+      {% if s.tipo == 'texto' %}<pre class="solto">{{ s.texto }}</pre>
+      {% elif s.tipo == 'recolhido' %}
+        <details class="recolhido"><summary>{{ s.rotulo }} — <span class="previa">{{ s.previa }}</span></summary><pre class="solto">{{ s.texto }}</pre></details>
+      {% else %}
+        <div class="trecho cor-{{ s.cor }}" data-trecho="{{ s.ns|join(' ') }}">
+          <header tabindex="0" role="button" aria-label="Trecho da carga {{ s.ns|join(' e ') }} — ir para a carga">{% for v in s.cargas %}<span class="n cor-{{ v.cor }}">{{ v.n }}</span> <span class="mono">{{ v.ref or 'sem ref.' }}</span> · <span data-trecho-situacao="{{ v.id }}">{{ v.rotulo_situacao|lower }}</span>{{ ' · ' if not loop.last }}{% endfor %}</header>
+          <pre>{% for texto, marcado in s.partes %}{% if marcado %}<mark>{{ texto }}</mark>{% else %}{{ texto }}{% endif %}{% endfor %}</pre>
+        </div>
+      {% endif %}
+    {% endfor %}
+    {% for d in documentos %}
+      <div class="trecho cor-{{ d.cor }} documento" data-trecho="{{ d.n }}">
+        <header tabindex="0" role="button" aria-label="Documento da carga {{ d.n }} — ir para a carga"><span class="n">{{ d.n }}</span> <span class="mono">{{ d.carga.ref or '' }}</span> · <span data-trecho-situacao="{{ d.carga.id }}">{{ d.carga.rotulo_situacao|lower }}</span>
+          {% if d.anexo_id %}· <a href="{{ url_for('anexo', anexo_id=d.anexo_id) }}" target="_blank" rel="noopener">abrir o PDF</a>{% endif %}</header>
+        <dl class="campos-doc">{% for rotulo, valor in d.campos %}<dt>{{ rotulo }}</dt><dd>{{ valor }}</dd>{% endfor %}</dl>
+      </div>
+    {% endfor %}
+    {% if not segmentos and not documentos %}<p class="sutil">(corpo vazio — o conteúdo está no anexo)</p>{% endif %}
+  </section>
+
+  <section class="cargas" aria-label="Cargas">
+    {% if m.status == 'nova' %}<p class="caixa cinza" data-lendo><b>Lendo o e-mail…</b> Pela IA pode levar até 1 minuto; a página atualiza sozinha.</p>{% endif %}
+    {% if m.status == 'resposta' %}
+      <p class="caixa cinza"><b>Resposta na conversa, sem carga nova.</b> O que ela diz já está na programação lida antes.
+        {% if m.conversa_de %}<a href="{{ url_for('mensagem', mensagem_id=m.conversa_de) }}">Ver a mensagem original</a>{% endif %}</p>
+    {% endif %}
+    {% if m.status in ('erro', 'ignorada', 'descartada') %}
+      <div class="caixa {{ 'vermelha' if m.status == 'erro' else 'cinza' }}">
+        {% if m.status == 'descartada' %}
+        <p><b>Marcado como "não é programação"</b>{% if descarte %} por {{ descarte.usuario }} em {{ descarte.quando[8:10] }}/{{ descarte.quando[5:7] }} {{ descarte.quando[11:16] }}{% endif %}.
+          Se foi sem querer, volte as cargas para a conferência como estavam, ou leia o e-mail de novo.</p>
+        {% else %}
+        <p><b>{{ 'Não consegui ler este e-mail.' if m.status == 'erro' else 'E-mail ignorado.' }}</b> {{ m.motivo }}</p>
+        {% endif %}
+        <div class="linha-acoes">
+          {% if m.status == 'descartada' and visoes|selectattr('status', 'equalto', 'descartada')|list %}
+          <button class="botao primario" type="button" data-restaurar-mensagem="{{ m.id }}">Voltar para conferência</button>
+          {% endif %}
+          <select id="remetente-reprocessar" aria-label="Cliente">
+            {% for r in remetentes %}<option value="{{ r.id }}" {{ 'selected' if r.id == m.remetente_id }}>{{ r.nome }}</option>{% endfor %}
+          </select>
+          <button class="botao" type="button" data-reprocessar="{{ m.id }}">Ler de novo</button>
+        </div>
+      </div>
+    {% endif %}
+    {% set feitas = visoes|selectattr('status', 'equalto', 'cadastrada')|selectattr('cadastro.codigo')|list %}
+    <section class="pcs-feitas" data-pcs-feitas aria-live="polite" {% if not feitas %}hidden{% endif %}>
+      <h2>✓ No ERP</h2>
+      <ul data-pcs-lista>{% for v in feitas %}
+        <li><button class="pc-copiar" type="button" data-copiar="{{ v.cadastro.codigo }}" title="Copiar o código da PC" aria-label="Copiar PC {{ v.cadastro.codigo }}">
+          <span class="pc-rotulo">PC</span> <b class="mono">{{ v.cadastro.codigo }}</b>
+          <span class="sutil">carga {{ v.n }}{% if v.ref %} · ref. {{ v.ref }}{% endif %}</span> <span class="pc-icone" aria-hidden="true">⧉</span></button></li>
+      {% endfor %}</ul>
+      <button class="botao peq" type="button" data-copiar="{{ feitas|map(attribute='cadastro.codigo')|join(', ') }}" data-copiar-todas {% if feitas|length < 2 %}hidden{% endif %}>Copiar todas</button>
+    </section>
+    {% for aviso in m.avisos %}<p class="caixa amarela">{{ aviso }}</p>{% endfor %}
+
+    {% for o in c.tipo_operacao %}
+    <div class="caixa faixa-tipo-operacao" data-tipo-operacao-lote="{{ o.valor }}">
+      <span>TIPO_OPERACAO <b>{{ o.valor }}</b> sugerido pela regra em <b>{{ o.cargas|length }}</b> cargas.</span>
+      <button class="botao peq" type="button" data-confirmar-tipo-operacao="{{ o.valor }}">Confirmar {{ o.valor }} nas {{ o.cargas|length }}</button>
+    </div>
+    {% endfor %}
+
+    {% set atencao = visoes|selectattr('situacao', 'in', ['falta', 'conferir', 'duplicada'])|list %}
+    {% set prontas = visoes|selectattr('situacao', 'equalto', 'pronta')|list %}
+    {% set resolvidas = visoes|selectattr('situacao', 'in', ['cadastrada', 'descartada', 'gravando'])|list %}
+    <h2 id="g-atencao" class="grupo-titulo" {% if not atencao %}hidden{% endif %}>Pede sua decisão · <span data-grupo-n="atencao">{{ atencao|length }}</span></h2>
+    <div class="painel grupo" data-grupo="atencao" {% if not atencao %}hidden{% endif %}>
+      {% for v in atencao %}{{ carga(v) }}{% endfor %}
+    </div>
+    <h2 id="g-prontas" class="grupo-titulo" {% if not prontas %}hidden{% endif %}>Prontas · <span data-grupo-n="pronta">{{ prontas|length }}</span>
+      <span class="dica">tudo conferido — clique para ver</span></h2>
+    <div class="painel grupo" data-grupo="pronta" {% if not prontas %}hidden{% endif %}>
+      {% for v in prontas %}{{ carga(v) }}{% endfor %}
+    </div>
+    <details class="painel grupo-resolvidas" id="g-resolvidas" {% if not resolvidas %}hidden{% endif %} {% if resolvidas and not atencao and not prontas %}open{% endif %}>
+      <summary><b>Já no ERP ou descartadas · <span data-grupo-n="resolvidas">{{ resolvidas|length }}</span></b> — nada a fazer</summary>
+      <div class="grupo" data-grupo="resolvidas">{% for v in resolvidas %}{{ carga(v) }}{% endfor %}</div>
+    </details>
+    {% if not visoes and m.status == 'pronta' %}<p class="vazio">Nenhuma carga encontrada neste e-mail.</p>{% endif %}
+
+    {% if visoes %}
+    <p class="legenda">Origem do valor: <span class="origem origem-email"><i>✉</i>E-mail</span> <span class="origem origem-historico"><i>◷</i>Histórico (% das programações)</span>
+      <span class="origem origem-regra"><i>⚙</i>Regra</span> <span class="origem origem-ia"><i>✦</i>IA</span> <span class="origem origem-voce"><i>✎</i>Você</span>
+      · passe o mouse para ver o detalhe</p>
+    {% endif %}
+  </section>
+</div>
+
+<dialog id="lista-atalhos" class="dialogo">
+  <h2>Atalhos de teclado</h2>
+  <dl class="atalhos-lista">
+    <dt><kbd>J</kbd> / <kbd>K</kbd></dt><dd>próxima / anterior carga</dd>
+    <dt><kbd>Enter</kbd></dt><dd>abre ou fecha a carga</dd>
+    <dt><kbd>C</kbd></dt><dd>confirma os pontos "confira" da carga</dd>
+    <dt><kbd>Ctrl</kbd>+<kbd>Enter</kbd></dt><dd>cadastra a carga aberta</dd>
+    <dt><kbd>E</kbd></dt><dd>mostra o trecho do e-mail da carga</dd>
+    <dt><kbd>Esc</kbd></dt><dd>fecha a edição, a lista ou o painel</dd>
+    <dt><kbd>?</kbd></dt><dd>esta lista</dd>
+  </dl>
+  <p class="sutil">As letras não valem enquanto o cursor está num campo.</p>
+  <div class="acoes"><button class="botao primario" type="button" data-fechar>Fechar</button></div>
+</dialog>
+<dialog id="confirmar-lote" class="dialogo largo">
+  <h2>Cadastrar <span data-lote-n></span> programações no ERP?</h2>
+  <ul class="lista-lote" data-lote-lista></ul>
+  <p class="sutil">Uma de cada vez; se uma falhar, as seguintes não são gravadas.</p>
+  <div class="acoes"><button class="botao" type="button" value="nao" data-fechar>Cancelar</button>
+    <button class="botao primario" type="button" data-lote-ok>Cadastrar</button></div>
+</dialog>
+<script type="application/json" id="dados-veiculos-msg">{{ veiculos|tojson }}</script>
+<script type="application/json" id="dados-tela">{{ {'mensagem': m.id, 'tipo_operacao': tipo_operacao, 'status': m.status}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}<script>iniciarRevisao();</script>{% endblock %}

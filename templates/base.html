@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}Programação de carga{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='logo.svg') }}" type="image/svg+xml">
+  {% block cabeca %}{% endblock %}
+  <link rel="stylesheet" href="{{ estatico('app.css') }}">
+</head>
+<body class="{% block classe_body %}{% endblock %}">
+  {% block pular %}{% endblock %}
+  <header class="topo">
+    <a class="marca" href="{{ url_for('fila') }}">
+      <img src="{{ url_for('static', filename='logo.svg') }}" alt="" width="28" height="28">
+      <span>Programação de carga</span>
+    </a>
+    {% if usuario %}
+    <nav class="navegacao" aria-label="Telas">
+      <a href="{{ url_for('fila') }}" {% if request.endpoint in ('fila', 'mensagem') %}aria-current="page"{% endif %}>E-mails</a>
+      <a href="{{ url_for('veiculos') }}" {% if request.endpoint == 'veiculos' %}aria-current="page"{% endif %}>Veículos</a>
+      <a href="{{ url_for('encaixe') }}" {% if request.endpoint == 'encaixe' %}aria-current="page"{% endif %}>Encaixe</a>
+      <a href="{{ url_for('tela_mapa') }}" {% if request.endpoint == 'tela_mapa' %}aria-current="page"{% endif %}>Mapa</a>
+    </nav>
+    {% endif %}
+    {% if simulacao %}<span class="chip amarelo" title="MODO_SIMULACAO=1 no .env">Simulação: nada é gravado no ERP</span>
+    {% elif banco_teste %}<span class="chip amarelo" title="DB_DATABASE">Banco de TESTE: {{ banco }}</span>{% endif %}
+    {% if usuario %}
+    <div class="topo-usuario">
+      <span>{{ usuario }}</span>
+      <a href="{{ url_for('sair') }}">Sair</a>
+    </div>
+    {% endif %}
+  </header>
+  <main class="{% block classe_main %}conteudo{% endblock %}">
+    {% block conteudo %}{% endblock %}
+  </main>
+  <div id="aviso" class="aviso" role="status" aria-live="polite" hidden></div>
+  {% if usuario %}
+  <button class="aba-recentes" type="button" id="aba-recentes" aria-controls="recentes" aria-expanded="false"
+          title="PCs e PVs cadastradas nos últimos dias, para copiar o código"><span class="aba-recentes-pcs">PCs/PVs </span>recentes <b data-recentes-n hidden></b></button>
+  <aside id="recentes" class="painel-recentes" aria-labelledby="recentes-titulo" hidden>
+    <header>
+      <h2 id="recentes-titulo">Cadastradas recentemente</h2>
+      <button class="botao discreto" type="button" data-fechar-recentes aria-label="Fechar">✕</button>
+    </header>
+    <div class="recentes-barra">
+      <div class="recentes-quem" role="group" aria-label="De quem">
+        <button type="button" data-recentes-quem="meus" aria-pressed="true">Minhas</button>
+        <button type="button" data-recentes-quem="todos" aria-pressed="false">Todos</button>
+      </div>
+      <button class="botao peq" type="button" data-copiar-recentes hidden>Copiar PCs de hoje</button>
+    </div>
+    <div id="recentes-lista" aria-live="polite"></div>
+  </aside>
+  {% endif %}
+  <aside id="simulacao" class="gaveta" aria-labelledby="simulacao-titulo" hidden>
+    <header>
+      <h2 id="simulacao-titulo">Simulação — isto seria gravado</h2>
+      <button class="botao discreto" type="button" data-fechar-simulacao aria-label="Fechar">✕</button>
+    </header>
+    <p class="sutil">Nada foi enviado ao ERP. Campos vazios ficam NULL. <kbd>Esc</kbd> fecha.</p>
+    <div id="simulacao-conteudo"></div>
+  </aside>
+  <script src="{{ estatico('app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

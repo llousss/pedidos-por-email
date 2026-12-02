@@ -1,0 +1,37 @@
+{% extends 'base.html' %}
+{% block titulo %}Encaixe · Programação de carga{% endblock %}
+{% block classe_main %}conteudo largo{% endblock %}
+
+{% block conteudo %}
+<div class="cab-veiculos">
+  <div>
+    <h1>Encaixe de veículos</h1>
+    <p class="sutil">Escolha uma carga sem veículo: a lista mostra as placas que servem, em ordem, com o motivo de cada nota.
+      "Usar" põe a placa na carga, como na tela Veículos; o Cadastrar e o Gerar PV continuam conferindo tudo no ERP.</p>
+  </div>
+  <form class="periodo" method="get" action="{{ url_for('encaixe') }}" data-periodo-encaixe>
+    <label for="periodo-encaixe" class="sutil">Período</label>
+    <select id="periodo-encaixe" name="dias">
+      {% for n, rotulo in periodos %}<option value="{{ n }}" {{ 'selected' if periodo.dias == n }}>{{ rotulo }}</option>{% endfor %}
+    </select>
+  </form>
+</div>
+
+<div class="encaixe">
+  <aside class="encaixe-fila" aria-labelledby="encaixe-fila-titulo">
+    <div class="encaixe-fila-cab">
+      <h2 id="encaixe-fila-titulo">Cargas</h2>
+      <label class="sutil"><input type="checkbox" id="so-sem-placa" checked> Só sem placa</label>
+    </div>
+    <p class="sutil nota-veiculos" data-nota-encaixe>Carregando…</p>
+    <div data-fila-encaixe role="listbox" aria-label="Cargas para encaixar" tabindex="-1"></div>
+  </aside>
+
+  <section class="encaixe-painel" aria-live="polite" data-painel-encaixe>
+    <p class="vazio">Escolha uma carga à esquerda (↑ ↓ também trocam de carga).</p>
+  </section>
+</div>
+<script type="application/json" id="dados-encaixe">{{ {'consulta': periodo.consulta, 'simulacao': simulacao, 'pickups': pickups}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}<script>iniciarEncaixe();</script>{% endblock %}

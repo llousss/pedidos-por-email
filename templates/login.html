@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block titulo %}Entrar · Programação de carga{% endblock %}
+{% block classe_main %}conteudo estreito{% endblock %}
+{% block conteudo %}
+<form class="cartao login" method="post">
+  <h1>Entrar</h1>
+  <p class="sutil">Use o mesmo usuário do ERP — ele vai como responsável pelo cadastro.</p>
+  {% if erro %}<p class="erro-form">{{ erro }}</p>{% endif %}
+  <label>Usuário <input name="login" autocomplete="username" autocapitalize="characters" required autofocus></label>
+  <label>Senha <input name="senha" type="password" autocomplete="current-password" required></label>
+  <button class="botao primario" type="submit">Entrar</button>
+</form>
+{% endblock %}

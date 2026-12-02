@@ -1,0 +1,558 @@
+/* Mapa da frota (templates/mapa.html, static/mapa.js). Usa as variáveis de cor de app.css.
+   Ideia: o fundo fica neutro (sem cor) para os veículos e as cargas aparecerem; cor só no que é informação. */
+/* Famílias: VEÍCULO = bolinha/pílula na cor do status (--st-*). CARGA = losango magenta (--carga), cor que nenhum status
+   usa; a urgência vai escrita dentro (H, A, dia). Linhas e áreas que não são de um veículo ficam neutras ou magenta
+   (o que liga candidato à carga). Nenhuma cor com dois significados. */
+:root { --st-livre: #1f7a4d; --st-agendado: #4f7fd9; --st-carregar: #2f4fb5; --st-viagem: #b26b00; --st-descarga: #7a4fb5;
+        --st-atraso: #c42b1c; --st-manutencao: #4b5563; --st-sinal: #8a94a3; --marca-texto: #ffffff; --contorno: #ffffff;
+        --carga: #a3158c; --carga-texto: #ffffff; }
+@media (prefers-color-scheme: dark) {
+  :root { --st-livre: #4fbf85; --st-agendado: #7ea4f0; --st-carregar: #8aa0f5; --st-viagem: #e2aa4c; --st-descarga: #b697ec;
+          --st-atraso: #ff8a80; --st-manutencao: #9aa3af; --st-sinal: #6b7480; --marca-texto: #0d1220; --contorno: #1b212b;
+          --carga: #e370d8; --carga-texto: #0d1220; }
+}
+.st-livre { --cor: var(--st-livre); }
+.st-agendado { --cor: var(--st-agendado); }
+.st-carregar { --cor: var(--st-carregar); }
+.st-viagem { --cor: var(--st-viagem); }
+.st-descarga { --cor: var(--st-descarga); }
+.st-atraso { --cor: var(--st-atraso); }
+.st-manutencao { --cor: var(--st-manutencao); }
+.st-sinal { --cor: var(--st-sinal); }
+
+/* ---- estrutura */
+.pagina-mapa main.mapa-main { max-width: none; margin: 0; padding: 0; }
+/* --alto-topo é medido pelo mapa.js (o topo quebra linha em tela estreita); dvh desconta a barra do navegador do celular */
+.mapa-app { display: flex; flex-direction: column; height: calc(100vh - var(--alto-topo, 49px)); height: calc(100dvh - var(--alto-topo, 49px)); }
+/* O Leaflet põe as camadas em z-index 400+; o isolate prende isso dentro do mapa, para o painel "PCs/PVs recentes"
+   (z-index 19, app.css) e o menu de camadas da barra ficarem por cima. */
+.mapa-barra { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; padding: .5rem 1rem; background: var(--cartao);
+              border-bottom: 1px solid var(--borda); position: relative; z-index: 2; }
+.mapa-barra input[type=search] { width: 100%; padding: .35rem .6rem; }
+/* busca universal: o menu agrupado (Veículos / Cargas / PVs) abre embaixo do campo, por cima do mapa */
+.mapa-busca { position: relative; flex: 0 1 22rem; min-width: min(14rem, 100%); }
+.mapa-busca-caixa { position: absolute; top: calc(100% + 4px); left: 0; z-index: 1003; width: min(32rem, calc(100vw - 2rem));
+                    max-height: min(70vh, 34rem); overflow-y: auto; padding: .35rem; background: var(--cartao); color: var(--texto);
+                    border: 1px solid var(--borda); border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, .2); }
+.mapa-busca-caixa[hidden] { display: none; }
+.mapa-busca-resumo { margin: 0; padding: .3rem .5rem .4rem; font-size: .85rem; color: var(--sutil); display: grid; gap: .2rem; }
+.mapa-busca-resumo b { color: var(--texto); }
+.mbl-grupo { border-top: 1px solid var(--borda); padding-top: .25rem; margin-top: .15rem; }
+.mbl-titulo { display: flex; justify-content: space-between; gap: .5rem; padding: .2rem .5rem; font-size: .8rem; font-weight: 700;
+              text-transform: uppercase; letter-spacing: .04em; color: var(--sutil); }
+.mbl-titulo .sutil { text-transform: none; letter-spacing: 0; font-weight: 400; text-align: right; }
+.mbl-op { display: grid; grid-template-columns: 1.1rem minmax(0, 1fr); gap: .5rem; align-items: start; padding: .4rem .5rem; border-radius: 6px;
+          cursor: pointer; font-size: .9rem; }
+.mbl-op:hover { background: var(--cinza-fundo); }
+.mbl-op.ativa { background: var(--cinza-fundo); box-shadow: inset 3px 0 0 var(--primaria); }
+.mbl-op > .vei-dot, .mbl-op > .coleta-marca.mini { margin-top: .3rem; justify-self: center; }
+.mbl-texto { display: grid; gap: .05rem; min-width: 0; }
+.mbl-texto b, .mbl-texto > span { overflow-wrap: anywhere; }
+.mbl-texto .sutil { font-size: .85rem; }
+.mbl-ico { width: 14px; height: 14px; margin-top: .2rem; justify-self: center; background: var(--primaria);
+           -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 2h14l-5.5 6.5V14l-3-1.5V8.5z'/%3E%3C/svg%3E") center / contain no-repeat;
+           mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 2h14l-5.5 6.5V14l-3-1.5V8.5z'/%3E%3C/svg%3E") center / contain no-repeat; }
+/* filtros ativos na barra: um chip por filtro (✕ tira) e "Limpar tudo" */
+.mapa-filtros { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; }
+.mapa-filtros[hidden] { display: none; }
+.mapa-limpar-tudo { font-size: .85rem; padding: .25rem .2rem; }
+.mapa-limpar-tudo:focus-visible, .chip-filtro:focus-visible { outline: 2px solid var(--primaria); outline-offset: 1px; }
+.chip-filtro > span { overflow-wrap: anywhere; }
+.mapa-barra select { width: auto; padding: .35rem .5rem; }
+.mapa-barra-dir { display: flex; align-items: center; gap: .5rem; margin-left: auto; flex-wrap: wrap; }
+.mapa-opcao { flex-direction: row; align-items: center; gap: .4rem; margin: 0; font-size: .88rem; color: var(--texto); cursor: pointer; }
+.mapa-opcao input { width: 1rem; height: 1rem; padding: 0; flex: none; accent-color: var(--primaria); }
+.chip-filtro { font: inherit; font-size: .85rem; display: inline-flex; align-items: center; gap: .35rem; padding: .25rem .65rem; cursor: pointer;
+               border: 1px solid var(--primaria); border-radius: 999px; background: var(--cartao); color: var(--texto); }
+.chip-filtro b { color: var(--sutil); font-weight: 600; }
+.chip-filtro:hover { background: var(--cinza-fundo); }
+.mapa-camadas { position: relative; font-size: .88rem; }
+.mapa-camadas summary { cursor: pointer; padding: .3rem .7rem; border: 1px solid var(--borda); border-radius: 8px; list-style: none; }
+.mapa-camadas summary::-webkit-details-marker { display: none; }
+.mapa-camadas summary::after { content: " \25BE"; color: var(--sutil); }
+.mapa-camadas[open] summary { border-color: var(--primaria); }
+.mapa-camadas-caixa { position: absolute; top: calc(100% + 6px); right: 0; z-index: 1002; display: grid; gap: .55rem; min-width: 17rem;
+                      padding: .75rem .85rem; background: var(--cartao); border: 1px solid var(--borda); border-radius: 10px;
+                      box-shadow: 0 6px 18px rgba(0, 0, 0, .18); }
+.mapa-lido { font-size: .85rem; white-space: nowrap; }
+.mapa-corpo { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 23rem; }
+/* position no CSS (não no style do Leaflet): o Leaflet põe style="position: relative" na caixa se ela estiver static ao
+   abrir, e esse style venceria o position: absolute do celular (mapa com 0 px de altura depois de estreitar a janela) */
+.mapa-leaflet { position: relative; min-height: 20rem; height: 100%; background: var(--fundo); isolation: isolate; }
+.mapa-leaflet:focus-visible { outline: 2px solid var(--primaria); outline-offset: -2px; }  /* o mapa é 1 parada do Tab (setas movem) */
+/* painel e alça: no computador a "folha" não existe (display: contents), o painel é a coluna da direita */
+@media (min-width: 861px) { .mapa-folha { display: contents; } .folha-alca { display: none; } }
+/* fundo sem cor: parques, rios e rodovias ficam em cinza e não competem com os marcadores */
+/* fundo quase sem cor, mas com contraste cheio: nomes de cidade e rodovias do OpenStreetMap ficam legíveis */
+.mapa-neutro .leaflet-tile-pane { filter: grayscale(.85) contrast(1.05); }
+.mapa-escurecido .leaflet-tile-pane { filter: grayscale(1) invert(1) brightness(.95) contrast(.95); }
+
+/* "N veículos fora da tela · Ver todos" (o enquadramento inicial é onde está a maior parte da frota) */
+.mapa-fora { display: flex; align-items: center; gap: .5rem; padding: .35rem .65rem; background: var(--cartao); color: var(--texto);
+             border: 1px solid var(--borda); border-radius: 999px; box-shadow: 0 2px 8px rgba(0, 0, 0, .15); font-size: .85rem; }
+.mapa-fora[hidden] { display: none; }
+.modo-tv .mapa-fora { font-size: 1.1rem; }
+
+/* mapa vazio por causa dos filtros: aviso no canto do mapa com "Limpar filtros" */
+.mapa-vazio { display: grid; gap: .35rem; justify-items: start; max-width: min(18rem, calc(100vw - 80px)); padding: .6rem .75rem;
+              background: var(--cartao); color: var(--texto); border: 1px solid var(--amarelo); border-left-width: 4px; border-radius: 10px;
+              box-shadow: 0 2px 8px rgba(0, 0, 0, .18); font-size: .88rem; }
+.mapa-vazio[hidden] { display: none; }
+.mapa-vazio .sutil { overflow-wrap: anywhere; }
+
+/* ---- painel lateral */
+.mapa-lado { overflow-y: auto; border-left: 1px solid var(--borda); background: var(--cartao); padding: 1rem; display: grid;
+             align-content: start; gap: .75rem; font-size: .9rem; }
+/* a aba fechada "PCs/PVs recentes" fica na borda direita, em cima do painel: o texto para antes dela */
+@media (min-width: 861px) { body:not(.modo-tv):has(.aba-recentes) .mapa-lado { padding-right: 2.6rem; } }
+.mapa-lado:focus { outline: none; }  /* recebe o foco depois de escolher na busca e no "Pular para o painel" (tabindex -1) */
+.mapa-lado:focus-visible { outline: 2px solid var(--primaria); outline-offset: -2px; }
+.mapa-lado h2 { margin: 0; color: var(--texto); text-transform: none; letter-spacing: 0; font-size: 1.05rem; }
+.mapa-lado .chip { font-size: .85rem; }
+.mapa-topo { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.mapa-sub { font-size: .85rem; color: var(--sutil); text-transform: uppercase; letter-spacing: .05em; margin: 0 0 .35rem; }
+.mapa-dica, .mapa-nota { margin: 0; font-size: .85rem; }
+/* link discreto no fim do resumo (relatório de uso do mapa, F6): fora do menu principal, perto de quem usa o mapa */
+.mapa-rodape { margin: 0; padding-top: .6rem; font-size: .85rem; text-align: right; }
+.mapa-rodape a { color: var(--sutil); }
+.mapa-rodape a:hover { color: var(--primaria); }
+.mapa-chips { display: flex; flex-wrap: wrap; gap: .3rem; }
+.chip[class*="st-"] { background: color-mix(in srgb, var(--cor) 15%, transparent); color: var(--cor); }
+.mapa-dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .3rem .8rem; margin: 0; }
+.mapa-dl dt { color: var(--sutil); }
+.mapa-dl dd { margin: 0; overflow-wrap: anywhere; }
+.mapa-lado p.chip { margin: 0; white-space: normal; border-radius: 8px; font-weight: 500; }
+.mapa-acoes { display: flex; flex-wrap: wrap; gap: .35rem; align-items: center; }
+.mapa-candidato { display: grid; gap: .3rem; padding: .6rem .7rem; border: 1px solid var(--verde); border-radius: var(--raio); }
+.mapa-lista { margin: 0; padding-left: 1.1rem; display: grid; gap: .2rem; }
+.mapa-lista.limpa { list-style: none; padding: 0; }
+.linha-lista { font: inherit; color: var(--texto); width: 100%; text-align: left; display: grid; grid-template-columns: auto auto minmax(0, 1fr);
+               align-items: center; gap: .5rem; padding: .35rem .45rem; border: 0; border-radius: 6px; background: none; cursor: pointer; }
+.linha-lista:hover { background: var(--cinza-fundo); }
+.linha-lista:focus-visible { outline: 2px solid var(--primaria); outline-offset: 1px; }
+/* o texto da linha quebra em vez de ser cortado: o motivo/estado é justamente o que interessa */
+.linha-lista .sutil, .linha-lista .motivo { font-size: .85rem; overflow-wrap: anywhere; }
+.mapa-ver-todos { font-size: .85rem; margin-top: .3rem; }
+
+/* blocos recolhíveis (Frota, Para programar, Pedem atenção) e os grupos da fila (Hoje, Amanhã...) */
+.mapa-recolhe-titulo { margin: 0; font-size: inherit; }
+.recolher { font: inherit; font-weight: 700; font-size: .98rem; color: var(--texto); width: 100%; display: flex; align-items: baseline; gap: .45rem;
+            padding: .2rem 0; border: 0; background: none; cursor: pointer; text-align: left; }
+.recolher > .sutil { margin-left: auto; font-weight: 400; font-size: .85rem; text-align: right; }
+.recolher .seta::before { content: "\25B8"; display: inline-block; color: var(--sutil); transition: transform .12s; }
+.recolher[aria-expanded="true"] .seta::before { transform: rotate(90deg); }
+.recolher:focus-visible { outline: 2px solid var(--primaria); outline-offset: 2px; border-radius: 4px; }
+.mapa-recolhe-corpo { display: grid; gap: .5rem; margin-top: .35rem; }
+.mapa-recolhe-corpo[hidden] { display: none; }
+.nivel-bloco { border-top: 1px solid var(--borda); padding-top: .65rem; }
+.mapa-lado > .nivel-bloco:first-child { border-top: 0; padding-top: 0; }
+.nivel-grupo .recolher { font-size: .92rem; font-weight: 600; }
+.nivel-grupo .mapa-recolhe-corpo { margin-top: .15rem; gap: .3rem; }
+.mapa-periodo { display: flex; flex-wrap: wrap; gap: .3rem; align-items: center; }
+.mapa-periodo .sutil { font-size: .85rem; }
+
+/* fila "Para programar": uma linha por carga, botão à direita */
+.mapa-lista.cargas { gap: 0; }
+.carga-linha { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: .3rem .5rem; align-items: start; padding: .45rem .35rem;
+               border-bottom: 1px solid var(--borda); }
+.carga-linha:last-child { border-bottom: 0; }
+.carga-linha.sel { background: color-mix(in srgb, var(--carga) 10%, var(--cartao)); border-radius: 6px; }
+.carga-linha .coleta-marca.mini { margin-top: .3rem; }
+.carga-texto { display: grid; gap: .1rem; min-width: 0; }
+.carga-texto b { font-weight: 600; overflow-wrap: anywhere; }
+.carga-texto .sutil { font-size: .85rem; overflow-wrap: anywhere; }
+.carga-linha .botao { grid-column: 2; justify-self: start; white-space: nowrap; }
+.etiqueta { display: inline-block; width: max-content; max-width: 100%; font-size: .85rem; font-weight: 600; padding: .05rem .45rem; border-radius: 6px; }
+.etiqueta.amarela { background: var(--amarelo-fundo); color: var(--amarelo); }
+.etiqueta.cinza { background: var(--cinza-fundo); color: var(--texto); }
+
+/* "Pedem atenção": o motivo inteiro e a ação ao lado */
+.atencao-lista { gap: .45rem; }
+.atencao-item { display: grid; gap: .35rem; padding: .35rem 0 .35rem .6rem; border-left: 3px solid var(--borda); }
+.atencao-item.vermelho { border-left-color: var(--vermelho); }
+.atencao-item.amarelo { border-left-color: var(--amarelo); }
+.atencao-cab { display: grid; grid-template-columns: auto auto minmax(0, 1fr); gap: .45rem; align-items: start; }
+.atencao-cab .vei-dot { margin-top: .3rem; }
+.atencao-cab .motivo { font-size: .85rem; overflow-wrap: anywhere; }
+.atencao-item.vermelho .motivo { color: var(--vermelho); }
+.atencao-item.amarelo .motivo { color: var(--amarelo); }
+
+/* "sem sinal" e "sem posição": à parte do placar (os 7 status somam o total) */
+.mapa-sinal { display: grid; gap: .15rem; }
+.linha-sinal { font: inherit; font-size: .86rem; color: var(--texto); text-align: left; display: flex; align-items: center; gap: .5rem;
+               padding: .3rem .45rem; border: 1px dashed var(--borda); border-radius: 8px; background: none; cursor: pointer; }
+.linha-sinal:hover, .linha-sinal[aria-pressed="true"] { border-color: var(--st-sinal); background: var(--cinza-fundo); }
+.linha-sinal:focus-visible { outline: 2px solid var(--primaria); outline-offset: 1px; }
+.vei-dot.sem-posicao { background: transparent; box-shadow: 0 0 0 1.5px var(--st-sinal); }
+.placa-mapa { font-size: 1.1rem; font-weight: 700; letter-spacing: .05em; padding: .1rem .5rem; border: 1.5px solid var(--texto);
+              border-top: 5px solid #1a3d8f; border-radius: 4px; }
+/* placar em chips: número + status; clicar filtra o mapa */
+.mapa-placar { display: flex; flex-wrap: wrap; gap: .35rem; }
+.placar-chip { font: inherit; font-size: .85rem; color: var(--texto); display: inline-flex; align-items: center; gap: .35rem; padding: .28rem .6rem;
+               border: 1px solid var(--borda); border-radius: 999px; background: var(--cartao); cursor: pointer; }
+.placar-chip b { font-size: 1.02rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.placar-chip span { color: var(--sutil); }
+.placar-chip.zero b { color: var(--sutil); font-weight: 600; }
+.placar-chip:hover, .placar-chip[aria-pressed="true"] { border-color: var(--cor); background: color-mix(in srgb, var(--cor) 12%, var(--cartao)); }
+.placar-chip[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--cor); }
+.placar-chip.alerta { border-color: var(--vermelho); background: var(--vermelho-fundo); }
+.placar-chip.alerta b, .placar-chip.alerta span { color: var(--vermelho); font-weight: 700; }
+.placar-chip:focus-visible { outline: 2px solid var(--primaria); outline-offset: 1px; }
+button.link { all: unset; cursor: pointer; color: var(--primaria); }
+
+/* ---- carga aberta: candidatos, confirmação inline e próximo passo (F2) */
+.mapa-links { gap: .35rem 1rem; font-size: .88rem; }
+.cands-mapa { gap: .4rem; }
+.cand-mapa { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: .3rem .5rem; align-items: start; padding: .45rem .5rem;
+             border: 1px solid var(--borda); border-radius: var(--raio); background: var(--cartao); }
+.cand-mapa.melhor { border-color: var(--verde); box-shadow: inset 3px 0 0 var(--verde); }
+.cand-mapa.realce, .cand-mapa:focus-within { border-color: var(--carga); background: color-mix(in srgb, var(--carga) 7%, var(--cartao)); }
+.cand-mapa.confirmando { border-color: var(--carga); box-shadow: inset 3px 0 0 var(--carga); }
+.cand-abrir { font: inherit; color: var(--texto); text-align: left; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem;
+              align-items: start; padding: .1rem; border: 0; background: none; cursor: pointer; border-radius: 6px; white-space: normal; }
+.cand-abrir:focus-visible { outline: 2px solid var(--primaria); outline-offset: 2px; }
+.cand-abrir .cand-num { margin-top: .15rem; }
+.cand-texto { display: grid; grid-template-columns: minmax(0, 1fr); gap: .1rem; min-width: 0; }
+.cand-l1 { display: flex; flex-wrap: wrap; gap: .1rem .5rem; align-items: baseline; }
+.cand-texto .sutil { font-size: .85rem; overflow-wrap: anywhere; }
+.cand-motivo { font-size: .85rem; font-weight: 600; overflow-wrap: anywhere; }
+.cand-l1 > span { overflow-wrap: anywhere; }
+.cand-nota-mapa { font-size: 1.35rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.cand-mapa > .botao { align-self: center; }
+.cand-mapa .cand-porque, .cand-mapa .mapa-confirmar { grid-column: 1 / -1; }
+.cand-porque .cand-chips { margin: .35rem 0 .1rem; }
+.mapa-confirmar { display: grid; gap: .4rem; padding: .55rem .65rem; border: 1.5px solid var(--carga); border-radius: var(--raio);
+                  background: color-mix(in srgb, var(--carga) 6%, var(--cartao)); }
+.mapa-confirmar p:not(.chip) { margin: 0; overflow-wrap: anywhere; }
+.mapa-passo { display: grid; gap: .45rem; padding: .6rem .7rem; border: 1px solid var(--verde); border-radius: var(--raio); }
+.mapa-passo .encaixe-estado { font-size: .88rem; margin: 0; }
+.motivo.vermelho { color: var(--vermelho); }
+.desc-lista { font-size: .86rem; }
+/* ---- veículo: contato, "Livre" em destaque, próximas PVs, procurar carga */
+.mapa-contato { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem; }
+.mapa-contato .mono { font-size: .95rem; margin-right: .2rem; }
+.mapa-livre { margin: 0; padding: .45rem .6rem; border-radius: 8px; font-weight: 700; font-size: .95rem; background: var(--cinza-fundo);
+              border-left: 4px solid var(--st-viagem); }
+.mapa-livre.agora { border-left-color: var(--st-livre); }
+.mapa-proximas { margin: 0; padding-left: 1rem; display: grid; gap: .15rem; }
+.mapa-procurar { justify-self: start; }
+.mapa-procura { display: grid; gap: .4rem; border-top: 1px solid var(--borda); padding-top: .6rem; }
+/* candidato com o mouse em cima (no painel ou no mapa): o veículo e a linha dele até a coleta acendem */
+.vei-marca.realce { box-shadow: 0 0 0 3px var(--carga), 0 2px 6px rgba(0, 0, 0, .35); }
+.vei-dot.realce { box-shadow: 0 0 0 3px var(--carga); }
+.linha-candidato.realce { stroke-width: 4; stroke-dasharray: none; opacity: 1; }
+
+/* ---- marcadores (L.divIcon sem tamanho: o elemento começa no ponto; o translate centraliza) */
+.icone-livre { background: none; border: 0; }
+.vei-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--cor); flex: none;
+           box-shadow: 0 0 0 1.5px var(--contorno); }
+.vei-dot.grande { position: relative; width: 14px; height: 14px; transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--contorno), 0 1px 4px rgba(0, 0, 0, .35); cursor: pointer; }
+/* atrasado: "!" dentro da bolinha e na pílula (o status não fica só na cor) */
+.vei-dot.grande.st-atraso { width: 17px; height: 17px; display: grid; place-items: center; color: var(--marca-texto); font: 800 12px/1 "Segoe UI", system-ui, sans-serif; }
+.vei-alerta { display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; background: var(--st-atraso); color: var(--marca-texto);
+              font: 800 12px/1 "Segoe UI", system-ui, sans-serif; flex: none; }
+.vei-marca.sel .vei-alerta { background: var(--marca-texto); color: var(--st-atraso); }
+.vei-dot.grande.st-atraso.sem-sinal { color: var(--st-atraso); }
+/* sem sinal: vazado e tracejado (de longe) + ícone de sinal cortado (de perto), não só mais claro */
+.vei-dot.sem-sinal { background: var(--contorno); box-shadow: none; border: 2px dashed var(--cor); }
+.vei-dot.grande.sem-sinal { width: 16px; height: 16px; box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.vei-marca { position: relative; display: inline-flex; align-items: center; gap: 4px; transform: translate(-7px, -50%); background: var(--contorno); color: var(--texto);
+             font: 700 12px/1 var(--mono); padding: 3px 6px 3px 3px; border-radius: 999px; border: 1.5px solid var(--cor);
+             box-shadow: 0 1px 4px rgba(0, 0, 0, .3); white-space: nowrap; letter-spacing: .02em; cursor: pointer; }
+.vei-ponto { width: 10px; height: 10px; border-radius: 50%; background: var(--cor); flex: none; }
+/* cidade da última posição ao lado da placa (a partir do zoom 10) */
+.vei-cidade { font: 600 12px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: 0; color: var(--sutil); padding-left: 5px;
+              margin-left: 1px; border-left: 1px solid var(--borda); }
+.vei-marca.sel .vei-cidade { color: var(--marca-texto); border-left-color: var(--marca-texto); opacity: .85; }
+/* etiqueta com a cidade embaixo do grupo: de longe, diz onde os veículos estão */
+.grupo-cidade { position: absolute; top: calc(100% + 3px); left: 50%; transform: translateX(-50%); white-space: nowrap; pointer-events: none;
+                padding: 2px 7px; border-radius: 999px; background: var(--contorno); color: var(--texto);
+                font: 700 12px/1.2 "Segoe UI", system-ui, sans-serif; box-shadow: 0 1px 4px rgba(0, 0, 0, .3); }
+.modo-tv .grupo-cidade { font-size: 15px; }
+.vei-andando, .amostra-andando { color: var(--cor, var(--texto)); font: 700 15px/1 "Segoe UI", system-ui, sans-serif; margin-left: -1px; font-style: normal; }
+.amostra-andando { width: 22px; text-align: center; flex: none; }
+.vei-marca.sem-sinal { border: 2px dashed var(--cor); }
+.vei-marca.sem-sinal .vei-ponto { background: transparent; box-shadow: inset 0 0 0 2px var(--cor); }
+.ico-sem-sinal { display: inline-block; width: 12px; height: 12px; flex: none; background: var(--cor, var(--sutil));
+                 -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg fill-opacity='.45'%3E%3Crect x='1' y='10' width='3' height='5' rx='.6'/%3E%3Crect x='6.5' y='6' width='3' height='9' rx='.6'/%3E%3Crect x='12' y='2' width='3' height='13' rx='.6'/%3E%3C/g%3E%3Cpath d='M2 1.5 14.5 15' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cg fill-opacity='.45'%3E%3Crect x='1' y='10' width='3' height='5' rx='.6'/%3E%3Crect x='6.5' y='6' width='3' height='9' rx='.6'/%3E%3Crect x='12' y='2' width='3' height='13' rx='.6'/%3E%3C/g%3E%3Cpath d='M2 1.5 14.5 15' stroke='%23000' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") center / contain no-repeat; }
+.vei-marca.amostra { transform: none; padding: 2px 5px 2px 2px; cursor: default; box-shadow: none; flex: none; }
+.vei-marca.sel { background: var(--cor); color: var(--marca-texto); box-shadow: 0 0 0 3px color-mix(in srgb, var(--cor) 35%, transparent), 0 2px 6px rgba(0, 0, 0, .35); }
+.vei-marca.sel .vei-ponto { background: var(--marca-texto); }
+.vei-marca.sel .ico-sem-sinal { background: var(--marca-texto); }
+.apagado { opacity: .28; }
+/* número do candidato: magenta, a família da carga (é a posição no ranking DESTA carga) */
+.vei-num, .cand-num { display: inline-grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; background: var(--carga);
+                      color: var(--carga-texto); font: 700 12px/1 "Segoe UI", system-ui, sans-serif; padding: 0 4px; font-style: normal; flex: none; }
+.icone-livre .cand-num { transform: translate(-50%, -50%); box-shadow: 0 0 0 2px var(--contorno); }
+/* grupo de veículos: pizza dos status, número grande; anel e "!" vermelhos quando há atrasado dentro */
+.grupo-vei { position: relative; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; transform: translate(-50%, -50%);
+             box-shadow: 0 1px 5px rgba(0, 0, 0, .35); cursor: pointer; }
+.grupo-vei span { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--contorno);
+                  color: var(--texto); font: 800 13px/1 "Segoe UI", system-ui, sans-serif; }
+.grupo-vei.com-atraso { box-shadow: 0 0 0 3px var(--st-atraso), 0 1px 5px rgba(0, 0, 0, .35); }
+.grupo-alerta { position: absolute; top: -6px; right: -6px; display: grid; place-items: center; width: 17px; height: 17px; border-radius: 50%;
+                background: var(--st-atraso); color: var(--marca-texto); font: 800 12px/1 "Segoe UI", system-ui, sans-serif;
+                box-shadow: 0 0 0 1.5px var(--contorno); }
+.grupo-vei.mini { width: 28px; height: 28px; transform: none; cursor: default; flex: none; margin: 4px 4px 0 0; }
+.grupo-vei.mini span { width: 20px; height: 20px; font-size: 12px; }
+/* carga sem veículo: losango magenta (o ::before gira; o texto fica reto). H hoje, A amanhã, dia do mês, ? sem data;
+   vencida = vazado; hoje tem contorno mais forte; o selo escuro no canto = quantas cargas no mesmo lugar */
+.coleta-marca { position: relative; display: grid; place-items: center; width: 28px; height: 28px; transform: translate(-50%, -50%); cursor: pointer; font-style: normal; }
+.coleta-marca::before { content: ""; position: absolute; inset: 4px; background: var(--carga); border: 2px solid var(--contorno); border-radius: 3px;
+                        transform: rotate(45deg); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.coleta-marca > span { position: relative; color: var(--carga-texto); font: 800 12px/1 "Segoe UI", system-ui, sans-serif; letter-spacing: -.02em; }
+.coleta-marca.dia-hoje::before { inset: 3px; box-shadow: 0 0 0 2px var(--carga), 0 1px 5px rgba(0, 0, 0, .4); }
+.coleta-marca.dia-atrasada::before { background: var(--contorno); border-color: var(--carga); }
+.coleta-marca.dia-atrasada > span { color: var(--carga); }
+.coleta-marca.sel { width: 34px; height: 34px; }
+.coleta-marca.sel::before { box-shadow: 0 0 0 4px color-mix(in srgb, var(--carga) 40%, transparent), 0 2px 6px rgba(0, 0, 0, .4); }
+.coleta-qtd { position: absolute; top: -5px; right: -9px; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; display: grid; place-items: center;
+              background: var(--texto); color: var(--cartao); font: 700 12px/1 "Segoe UI", system-ui, sans-serif; box-shadow: 0 0 0 1.5px var(--contorno); }
+.coleta-marca.mini { display: inline-block; width: 12px; height: 12px; transform: none; flex: none; cursor: inherit; }
+.coleta-marca.mini::before { inset: 1px; border-width: 1.5px; box-shadow: none; }
+.coleta-marca.legenda-carga { transform: none; flex: none; cursor: default; margin-right: 6px; }
+.ponto-rota { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; transform: translate(-50%, -50%);
+              font: 700 12px/1 "Segoe UI", system-ui, sans-serif; color: var(--cartao); background: var(--texto);
+              box-shadow: 0 0 0 2px var(--contorno), 0 1px 4px rgba(0, 0, 0, .35); font-style: normal; }
+.ponto-rota.destino { border-radius: 50%; }
+.amostra-cd { display: inline-flex; gap: 4px; flex: none; }
+.amostra-cd .ponto-rota { transform: none; width: 18px; height: 18px; }
+
+/* tooltip próprio dos marcadores (no lugar do title nativo) */
+.leaflet-tooltip.dica { padding: .4rem .6rem; line-height: 1.35; }
+.dica-mapa { display: grid; gap: .1rem; max-width: 16rem; white-space: normal; }
+.dica-mapa .mono { font-size: .95rem; }
+.dica-status { display: flex; align-items: center; gap: .35rem; color: var(--texto); }
+.dica-alerta { color: var(--vermelho); font-weight: 600; }
+
+/* ---- linhas (rota na cor do status do veículo; o que liga candidato à carga em magenta; rastro e cercas neutros) */
+.linha-rota { stroke: var(--cor); stroke-width: 4.5; fill: none; stroke-linejoin: round; stroke-linecap: round; opacity: .9; }
+.linha-rota.reta { stroke-width: 2.5; stroke-dasharray: 8 7; }
+.linha-destino { stroke: var(--sutil); stroke-width: 1.2; stroke-dasharray: 3 6; fill: none; opacity: .7; }
+.linha-candidato { stroke: var(--carga); stroke-width: 2; stroke-dasharray: 6 6; fill: none; opacity: .85; }
+.linha-trecho { stroke: var(--carga); stroke-width: 4.5; fill: none; stroke-linejoin: round; stroke-linecap: round; opacity: .9; }
+.linha-rastro { stroke: var(--texto); stroke-width: 3.5; fill: none; stroke-linejoin: round; stroke-linecap: round; opacity: .7; }
+.parada { stroke: var(--texto); fill: var(--cartao); fill-opacity: 1; stroke-width: 2; }
+.anel-alcance { stroke: var(--carga); stroke-width: 1.2; stroke-dasharray: 3 6; fill: var(--carga); fill-opacity: .035; }
+.cerca-cliente { stroke: var(--sutil); stroke-width: 1.2; fill: var(--sutil); fill-opacity: .08; }
+.cerca-patio { stroke: var(--sutil); stroke-width: 2; stroke-dasharray: 6 4; fill: var(--sutil); fill-opacity: .14; }
+
+/* ---- legenda e controles do Leaflet */
+.mapa-legenda { background: var(--cartao); color: var(--texto); border: 1px solid var(--borda); border-radius: 10px; padding: .45rem .7rem;
+                box-shadow: 0 2px 8px rgba(0, 0, 0, .15); font-size: .85rem; max-width: min(22rem, calc(100vw - 40px));
+                max-height: min(45vh, 26rem); overflow-y: auto; }
+.mapa-legenda summary { cursor: pointer; font-weight: 600; }
+.mapa-legenda h4 { margin: .5rem 0 0; padding-top: .4rem; border-top: 1px solid var(--borda); font-size: .85rem; color: var(--sutil); font-weight: 600;
+                   text-transform: none; letter-spacing: 0; }
+.mapa-legenda ul { list-style: none; margin: .3rem 0 0; padding: 0; display: grid; gap: .3rem; }
+.mapa-legenda ul.duas { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: .6rem; }
+.mapa-legenda li { display: flex; align-items: center; gap: .45rem; }
+.traco { display: inline-block; width: 22px; height: 0; border-top: 4px solid var(--st-viagem); flex: none; }
+.traco.reta { border-top: 2.5px dashed var(--st-viagem); }
+.traco.candidato { border-top: 2px dashed var(--carga); }
+.traco.trecho { border-top: 4px solid var(--carga); }
+.traco.rastro { border-top: 3.5px solid color-mix(in srgb, var(--texto) 70%, transparent); }
+.traco.destino { border-top: 2px dotted var(--sutil); }
+.amostra-anel, .rotulo-anel { display: inline-block; font: 600 12px/1.2 "Segoe UI", system-ui, sans-serif; padding: 1px 6px; font-style: normal;
+               color: var(--carga); background: var(--cartao); border: 1px solid color-mix(in srgb, var(--carga) 50%, transparent); border-radius: 999px; white-space: nowrap; }
+.rotulo-anel { transform: translate(-50%, -50%); }
+.amostra-anel { flex: none; }
+.amostra-cerca { display: inline-block; width: 22px; height: 14px; flex: none; border: 1.2px solid var(--sutil); border-radius: 3px;
+                 background: color-mix(in srgb, var(--sutil) 12%, transparent); }
+.amostra-cerca.patio { border: 2px dashed var(--sutil); background: color-mix(in srgb, var(--sutil) 18%, transparent); }
+.leaflet-container { font: inherit; }
+.leaflet-tooltip { border-radius: 6px; font-size: .85rem; }
+@media (prefers-color-scheme: dark) {
+  .leaflet-tooltip, .leaflet-control-zoom a, .leaflet-control-attribution { background: var(--cartao) !important; color: var(--texto) !important; border-color: var(--borda) !important; }
+  .leaflet-tooltip-top::before { border-top-color: var(--cartao); }
+  .leaflet-control-attribution a { color: var(--primaria); }
+}
+/* ---- celular (<= 860 px, fora da TV): a página não rola; o mapa ocupa o que sobra do topo e da barra, e o painel vira uma
+   folha sobre ele (mapa.js: fechada / meio / cheia, pela alça). Alvos de toque com pelo menos 44 px. */
+@media (max-width: 860px) {
+  body.pagina-mapa:not(.modo-tv) { overflow: hidden; }
+  body.pagina-mapa main.mapa-main { padding: 0; }  /* app.css reserva espaço para a aba flutuante; aqui ela está no topo */
+  .pagina-mapa:not(.modo-tv) .topo { flex-wrap: wrap; row-gap: .4rem; }
+  /* "PCs/PVs recentes": botão no topo (mapa.js move a aba para lá), não flutuando sobre o mapa e a folha */
+  .pagina-mapa .topo > .aba-recentes, .pagina-mapa .topo > .aba-recentes[aria-expanded="true"] {
+    position: static; transform: none; writing-mode: horizontal-tb; border-radius: 999px; padding: .4rem .9rem; min-height: 44px;
+    box-shadow: none; }
+  .mapa-barra { gap: .4rem .5rem; padding: .4rem 16px; }
+  .mapa-barra-dir { margin-left: 0; }
+  .mapa-busca { flex: 1 1 100%; }
+  .mapa-busca-caixa { width: 100%; max-height: min(34rem, calc(100dvh - var(--alto-topo, 49px) - var(--teclado, 0px) - 4.5rem)); }
+  .mapa-tv-link { display: none; }  /* modo TV é para a parede */
+  .pagina-mapa:not(.modo-tv) .mapa-corpo { display: block; position: relative; }
+  .pagina-mapa:not(.modo-tv) .mapa-leaflet { position: absolute; inset: 0; height: auto; min-height: 0; }
+  /* legenda e créditos do OpenStreetMap sobem junto com a folha (--folha-px, medido pelo mapa.js) */
+  .pagina-mapa:not(.modo-tv) .leaflet-bottom { bottom: var(--folha-px, 0px); }
+  .mapa-folha { --folha-alto: 45%; position: absolute; left: 0; right: 0; bottom: 0; z-index: 1; display: flex; flex-direction: column;
+                height: var(--folha-alto); max-height: 100%; background: var(--cartao); border-top: 1px solid var(--borda);
+                border-radius: 14px 14px 0 0; box-shadow: 0 -4px 18px rgba(0, 0, 0, .22); transition: height .22s ease; }
+  .mapa-folha[data-folha="fechada"] { --folha-alto: 3.25rem; }
+  .mapa-folha[data-folha="cheia"] { --folha-alto: calc(100% - 2.75rem); }
+  .mapa-folha.arrastando { transition: none; }
+  .folha-alca { display: grid; justify-items: center; align-content: center; gap: .3rem; flex: none; width: 100%; min-height: 3.25rem;
+                padding: .4rem 16px; border: 0; border-bottom: 1px solid var(--borda); border-radius: 14px 14px 0 0; background: none;
+                color: var(--texto); font: inherit; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+  .folha-alca:active { cursor: grabbing; }
+  .folha-alca:focus-visible { outline: 2px solid var(--primaria); outline-offset: -3px; }
+  .folha-pegador { width: 40px; height: 5px; border-radius: 3px; background: var(--sutil); opacity: .7; }
+  /* resumo de uma linha (o painel aberto mostra tudo) */
+  .folha-titulo { max-width: 100%; font-size: .9rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mapa-folha .mapa-lado { flex: 1; min-height: 0; border: 0; padding: .75rem 16px 1.5rem; overscroll-behavior: contain; }
+  /* fechada: o conteúdo não aparece nem recebe o Tab (some no fim da animação) */
+  .mapa-folha .mapa-lado { transition: visibility 0s; }
+  .mapa-folha[data-folha="fechada"] .mapa-lado { visibility: hidden; transition: visibility 0s .22s; }
+  /* toque: 44 px no mínimo */
+  .pagina-mapa:not(.modo-tv) :is(.mapa-lado, .mapa-barra) :is(.botao, .filtro, .placar-chip, .chip-filtro, .linha-sinal, .linha-lista,
+    .recolher, .cand-abrir, select, input[type=search]) { min-height: 44px; }
+  .pagina-mapa:not(.modo-tv) :is(.mapa-lado, .mapa-barra) button.link,
+  .pagina-mapa:not(.modo-tv) .mapa-lado :is(.mapa-links a, .mapa-dl a, .encaixe-estado a, .cand-porque summary) {
+    display: inline-flex; align-items: center; min-height: 44px; }
+  .pagina-mapa:not(.modo-tv) .mapa-opcao { min-height: 44px; }
+  .pagina-mapa:not(.modo-tv) .mapa-opcao input { width: 1.25rem; height: 1.25rem; }
+  .mapa-camadas summary, .mapa-legenda summary { display: flex; align-items: center; min-height: 44px; }
+  .mbl-op { min-height: 44px; }
+  .pagina-mapa:not(.modo-tv) .leaflet-touch .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; }
+  /* marcadores: a área do toque é maior que o desenho */
+  .pagina-mapa:not(.modo-tv) :is(.vei-dot.grande, .vei-marca, .grupo-vei, .coleta-marca:not(.mini, .legenda-carga))::after {
+    content: ""; position: absolute; inset: -12px; }
+}
+/* ---- modo TV (?tv=1): para ler a 3 m, sem ninguém mexer. Faixa de cima (relógio, hora da leitura, placar grande), mapa no
+   resto e o painel que roda sozinho (Atrasados / Coletas de hoje sem veículo / Sem sinal). Feito para 1920x1080 e 1366x768. */
+.modo-tv .topo, .modo-tv .aba-recentes { display: none; }
+.modo-tv .mapa-app { height: 100vh; }
+.modo-tv.tv-sem-cursor, .modo-tv.tv-sem-cursor * { cursor: none !important; }  /* o mouse some depois de 5 s parado */
+.tv-faixa { display: flex; align-items: center; gap: 1.25rem; padding: .5rem 1.25rem; background: var(--cartao);
+            border-bottom: 1px solid var(--borda); }
+.tv-hora { display: grid; line-height: 1; flex: none; }
+.tv-relogio { font-size: 56px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.02em; }
+.tv-data { font-size: 1.05rem; color: var(--sutil); margin-top: .3rem; }
+.tv-lido { flex: none; font-size: 1.3rem; color: var(--sutil); padding: .45rem .85rem; border: 2px solid transparent; border-radius: 12px; }
+.tv-lido b { color: var(--texto); font-variant-numeric: tabular-nums; }
+.tv-lido.velho { color: var(--vermelho); border-color: var(--vermelho); background: var(--vermelho-fundo); font-weight: 700;
+                 animation: tv-pulso 2.4s ease-in-out infinite; }
+.tv-lido.velho b { color: inherit; }
+@keyframes tv-pulso { 50% { opacity: .55; } }
+.tv-placar { display: flex; gap: .5rem; margin-left: auto; }
+.tv-num { display: grid; justify-items: center; align-content: center; gap: .2rem; min-width: 6.6rem; padding: .3rem .55rem .4rem;
+          border: 2px solid color-mix(in srgb, var(--cor) 40%, var(--borda)); border-radius: 12px;
+          background: color-mix(in srgb, var(--cor) 7%, var(--cartao)); }
+.tv-num b { font-size: 54px; line-height: 1; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--texto); }
+.tv-num span { display: inline-flex; align-items: center; gap: .4rem; font-size: 1.05rem; font-weight: 600; white-space: nowrap; }
+.tv-num .vei-dot { width: 14px; height: 14px; }
+.tv-num.zero b { color: var(--sutil); font-weight: 600; }
+.tv-num.alerta { border-color: var(--vermelho); background: var(--vermelho-fundo); }
+.tv-num.alerta b, .tv-num.alerta span { color: var(--vermelho); }
+.tv-num-sinal { --cor: var(--st-sinal); border-style: dashed; }
+.modo-tv .mapa-corpo { position: relative; grid-template-columns: minmax(0, 1fr) 31rem; }
+/* leitura falhou: os dados ficam e o selo avisa, em cima do mapa */
+.tv-velho { position: absolute; z-index: 5; top: 1rem; left: 1rem; margin: 0; max-width: calc(100% - 34rem); padding: .7rem 1.1rem;
+            font-size: 1.6rem; font-weight: 700; color: var(--vermelho); background: var(--cartao); border: 3px solid var(--vermelho);
+            border-radius: 12px; box-shadow: 0 4px 16px rgba(0, 0, 0, .3); }
+.modo-tv .mapa-lado { overflow: hidden; padding: 1rem 1.25rem; gap: .9rem; font-size: 1.15rem; align-content: stretch;
+                      grid-template-rows: auto minmax(0, 1fr) auto; }
+.modo-tv .mapa-lado:has(> .tv-fora) { grid-template-rows: auto auto minmax(0, 1fr) auto; }
+.tv-abas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+.tv-aba { display: grid; justify-items: center; text-align: center; gap: .1rem; padding: .4rem .3rem; border-radius: 10px;
+          border: 2px solid var(--borda); color: var(--sutil); font-size: .95rem; line-height: 1.2; }
+.tv-aba b { font-size: 2.1rem; line-height: 1.05; color: var(--sutil); font-variant-numeric: tabular-nums; }
+.tv-aba.tem b { color: var(--texto); }
+.tv-aba-atraso.tem b { color: var(--vermelho); }
+.tv-aba-hoje.tem b { color: var(--carga); }
+.tv-aba.ativa { border-color: var(--primaria); color: var(--texto); background: color-mix(in srgb, var(--primaria) 10%, var(--cartao)); font-weight: 600; }
+.tv-pagina { display: grid; align-content: start; gap: .6rem; min-height: 0; }
+.tv-pagina.entra { animation: tv-entra .45s ease-out; }
+@keyframes tv-entra { from { opacity: 0; transform: translateY(8px); } }
+.modo-tv .mapa-lado .tv-pagina h2 { font-size: 1.65rem; font-weight: 700; }
+.tv-lista { display: grid; gap: .5rem; }
+.tv-item { --cor: var(--borda); display: grid; gap: .1rem; padding: .5rem .8rem; border-left: 7px solid var(--cor); border-radius: 8px;
+           background: var(--cinza-fundo); font-size: 1.12rem; line-height: 1.25; }
+.tv-item b { font-size: 1.6rem; line-height: 1.15; overflow-wrap: anywhere; }
+.tv-item > span + span { color: var(--sutil); }
+.tv-item.carga { --cor: var(--carga); }
+.tv-item.carga b { font-size: 1.3rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tv-item.sem-sinal { border-left-style: dashed; }
+.tv-vazio { margin: 0; font-size: 1.45rem; color: var(--sutil); }
+.tv-nota { margin: 0; padding: .4rem .7rem; font-size: 1.05rem; font-weight: 600; color: var(--amarelo); background: var(--amarelo-fundo); border-radius: 8px; }
+.tv-pontos { display: flex; justify-content: center; gap: .5rem; }
+.tv-pontos i { width: 10px; height: 10px; border-radius: 50%; background: var(--borda); }
+.tv-pontos i.ativo { background: var(--primaria); }
+/* marcadores maiores para ver de longe */
+.modo-tv .vei-dot.grande { width: 18px; height: 18px; }
+.modo-tv .vei-dot.grande.sem-sinal { width: 20px; height: 20px; }
+.modo-tv .vei-marca { font-size: 15px; }
+.modo-tv .coleta-marca:not(.mini) { width: 34px; height: 34px; }
+.modo-tv .coleta-marca:not(.mini) > span { font-size: 14px; }
+/* TV: placas escritas no mapa (cartão por lugar, ligado à bolinha de cada veículo por uma linha) */
+.tv-etiquetas { position: absolute; left: 0; top: 0; pointer-events: none; }
+.tv-etiquetas[hidden] { display: none; }
+.tv-linhas { position: absolute; left: 0; top: 0; overflow: visible; }
+.tv-linhas line { stroke: var(--texto); stroke-opacity: .6; stroke-width: 2; }
+.tv-linhas circle { fill: var(--cor); stroke: var(--contorno); stroke-width: 2.5; }
+.tv-linhas circle.sem-sinal { fill: var(--contorno); stroke: var(--cor); stroke-width: 3; stroke-dasharray: 4 3; }
+.tv-etq { position: absolute; padding: .3rem .6rem .35rem; background: var(--cartao); color: var(--texto); border: 1.5px solid var(--borda);
+          border-radius: 10px; box-shadow: 0 2px 10px rgba(0, 0, 0, .25); white-space: nowrap; }
+.tv-etq.com-atraso { border: 2.5px solid var(--st-atraso); }
+.tv-etq-cidade { display: block; font-size: 13px; font-weight: 700; line-height: 1.25; letter-spacing: .05em; text-transform: uppercase; color: var(--sutil); }
+.tv-etq-placas { list-style: none; margin: 0; padding: 0; display: grid; gap: .05rem 1rem; }
+.tv-etq-placas.col-2 { grid-template-columns: repeat(2, auto); }
+.tv-etq-placas.col-3 { grid-template-columns: repeat(3, auto); }
+.tv-etq-placas li, .tv-chip { display: flex; align-items: center; gap: .4rem; font: 700 18px/1.3 var(--mono); letter-spacing: .02em; }
+.tv-etq-placas .vei-dot, .tv-chip .vei-dot { width: 13px; height: 13px; }
+.tv-etq-placas li.sem-sinal > span, .tv-chip.sem-sinal > span { color: var(--sutil); }
+.tv-etq-placas .vei-alerta, .tv-chip .vei-alerta { width: 18px; height: 18px; font-size: 13px; }
+/* coluna da TV: quem ficou fora do enquadramento, por cidade */
+.tv-fora { display: grid; gap: .5rem; padding-bottom: .9rem; border-bottom: 1px solid var(--borda); }
+.modo-tv .mapa-lado .tv-fora h2 { margin: 0; display: flex; align-items: baseline; gap: .5rem; font-size: 1.05rem; }
+.tv-fora-qtd { font-size: 1.5rem; color: var(--texto); }
+.tv-fora-lista { display: grid; gap: .55rem; }
+.tv-fora-lista li { display: flex; flex-wrap: wrap; align-items: center; gap: .15rem .9rem; }
+.tv-fora-cidade { font-size: 1.05rem; font-weight: 600; color: var(--sutil); }
+.tv-fora-placas { display: flex; flex-wrap: wrap; gap: .2rem 1.1rem; }
+.tv-fora .tv-chip { font-size: 1.4rem; }
+.tv-fora-resto { margin: 0; font-size: 1.05rem; color: var(--sutil); }
+/* 1366x768 e afins: tudo um pouco menor para caber numa linha e 6 itens por vez */
+@media (max-width: 1600px) {
+  .tv-faixa { gap: .9rem; padding: .4rem 1rem; }
+  .tv-relogio { font-size: 50px; }
+  .tv-data { font-size: .95rem; }
+  .tv-lido { font-size: 1.1rem; padding: .35rem .6rem; }
+  .tv-placar { gap: .35rem; }
+  .tv-num { min-width: 5.4rem; padding: .25rem .4rem .35rem; }
+  .tv-num b { font-size: 48px; }
+  .tv-num span { font-size: .9rem; gap: .3rem; }
+  .modo-tv .mapa-corpo { grid-template-columns: minmax(0, 1fr) 26rem; }
+  .tv-velho { max-width: calc(100% - 29rem); font-size: 1.35rem; }
+}
+@media (max-height: 820px) {
+  .modo-tv .mapa-lado { padding: .7rem 1rem; gap: .6rem; }
+  .tv-aba { padding: .25rem .3rem; font-size: .88rem; }
+  .tv-aba b { font-size: 1.6rem; }
+  .modo-tv .mapa-lado .tv-pagina h2 { font-size: 1.4rem; }
+  .tv-lista { gap: .4rem; }
+  .tv-fora { gap: .35rem; padding-bottom: .6rem; }
+  .tv-fora-lista { gap: .3rem; }
+  .tv-fora .tv-chip { font-size: 1.15rem; }
+  .tv-fora-cidade, .tv-fora-resto { font-size: .95rem; }
+  /* 6 itens numa tela baixa: o título numa linha e o resto emendado embaixo (· entre as partes) */
+  .tv-item { display: block; padding: .3rem .7rem; font-size: 1rem; }
+  .tv-item b { display: block; font-size: 1.35rem; }
+  .tv-item > span { display: inline; }
+  .tv-item > span + span::before { content: " · "; }
+  .tv-item.carga b { display: -webkit-box; font-size: 1.15rem; }
+}
+@media (max-width: 860px) {
+  .modo-tv .mapa-leaflet { height: 65vh; }
+  .modo-tv .mapa-lado { border-left: 0; border-top: 1px solid var(--borda); }
+  .tv-faixa { flex-wrap: wrap; }
+  .tv-placar { flex-wrap: wrap; margin-left: 0; }
+  .modo-tv .mapa-corpo { grid-template-columns: 1fr; }
+  .modo-tv .mapa-app { height: auto; }
+  .modo-tv .mapa-lado { overflow: visible; }
+  .tv-velho { max-width: calc(100% - 2rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-lido.velho, .tv-pagina.entra { animation: none; }
+}

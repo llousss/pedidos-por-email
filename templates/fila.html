@@ -1,0 +1,152 @@
+{% extends 'base.html' %}
+{% macro linha_mensagem(m) %}
+{#- A linha inteira abre a mensagem (o link cobre a linha), mas os botões de PC ficam por cima e só copiam. -#}
+<div class="linha-msg {{ 'destaque' if 'conferir' in m.abas else ('destaque destaque-dup' if 'repetidas' in m.abas) }}" data-msg="{{ m.id }}">
+  <a class="linha-msg-principal" href="{{ url_for('mensagem', mensagem_id=m.id) }}" aria-describedby="chips-{{ m.id }}">
+    <strong>{{ m.cliente }}</strong>
+    <span class="assunto" title="{{ m.assunto }}">{{ m.assunto }}</span>
+  </a>
+  <div class="linha-msg-lado">
+    {% if m.pcs %}<span class="pcs"><span class="pcs-rotulo">PC</span>
+      {%- for c in m.pcs[:3] %} <button type="button" class="pc-mini mono" data-copiar="{{ c }}" title="Copiar o número da PC" aria-label="Copiar PC {{ c }}">{{ c }}</button>{% endfor %}
+      {%- if m.pcs|length > 1 %} <button type="button" class="pc-mini todas" data-copiar="{{ m.pcs|join(', ') }}" title="Copiar todas: {{ m.pcs|join(', ') }}" aria-label="Copiar as {{ m.pcs|length }} PCs">copiar todas ({{ m.pcs|length }})</button>{% endif %}</span>{% endif %}
+    <span class="chips" id="chips-{{ m.id }}">{% for chip in m.chips %}<span class="chip {{ chip.classe }}" title="{{ chip.texto }}">{{ chip.texto }}</span>{% endfor %}</span>
+    {#- cargas pendentes no mapa, no mesmo período da fila (app.js: linkMapa) -#}
+    {% if m.mapa %}<a class="link-mapa" href="{{ url_for('tela_mapa') }}?{{ periodo.consulta }}#{{ ('carga-' ~ m.mapa[0]) if m.mapa|length == 1 else ('cargas-' ~ m.mapa|join(',')) }}">Ver no mapa{% if m.mapa|length > 1 %} ({{ m.mapa|length }}){% endif %}</a>{% endif %}
+    <time class="sutil num" data-quando="{{ m.recebido_em }}">{{ m.recebido_em[8:10] }}/{{ m.recebido_em[5:7] }} {{ m.recebido_em[11:16] }}</time>
+  </div>
+</div>
+{% endmacro %}
+
+{% block conteudo %}
+<section class="resumo" data-versao="{{ versao }}" data-filtro="{{ periodo.consulta }}">
+  {#- Os números dos quadros são os mesmos das abas (cargas); o clique abre a aba. -#}
+  <a class="numero {{ 'alerta' if resumo.conferir }}" href="#conferir" data-resumo-quadro="conferir" data-classe="alerta"><b data-resumo="conferir">{{ resumo.conferir }}</b><span>para conferir</span></a>
+  <a class="numero {{ 'erro' if resumo.repetidas }}" href="#repetidas" data-resumo-quadro="repetidas" data-classe="erro"><b data-resumo="repetidas">{{ resumo.repetidas }}</b><span>ref. já existe</span></a>
+  <a class="numero {{ 'ok' if resumo.prontas }}" href="#prontas" data-resumo-quadro="prontas" data-classe="ok"><b data-resumo="prontas">{{ resumo.prontas }}</b><span>prontas para cadastrar</span></a>
+  <a class="numero" href="#concluidas" title="A aba Concluídas mostra o período escolhido, com as descartadas"><b data-resumo="cadastradas_hoje">{{ resumo.cadastradas_hoje }}</b><span>PCs cadastradas hoje</span></a>
+  <a class="numero erro" href="#conferir" data-resumo-quadro="erros" {% if not resumo.erros %}hidden{% endif %}><b data-resumo="erros">{{ resumo.erros }}</b><span>e-mail(s) com erro na leitura</span></a>
+</section>
+
+<div class="barra">
+  <p class="sutil">
+    {% if gmail.ligado %}
+      Lendo a caixa de programação<span data-gmail-ultima>{% if gmail.ultima %} · última leitura {{ gmail.ultima[11:16] }}{% endif %}</span>
+      {% if gmail.erro and gmail.erro != '-' %}<span class="texto-erro"> · falha: {{ gmail.erro }}</span>{% endif %}
+    {% else %}
+      Leitura automática do Gmail desligada — envie o e-mail pelo botão ao lado.
+    {% endif %}
+  </p>
+  <div class="acoes">
+    <button class="botao discreto" type="button" data-remontar
+            title="Consulta o ERP de novo para todas as cargas pendentes (cliente, produto, linha, frota, referência repetida). Não relê o e-mail nem usa a IA.">Atualizar propostas</button>
+    <button class="botao" type="button" data-abrir="envio">Enviar e-mail ou PDF</button>
+  </div>
+</div>
+
+<div class="busca-emails" role="search">
+  <label class="sr" for="busca-emails">Buscar e-mail</label>
+  <input type="search" id="busca-emails" data-busca-emails autocomplete="off"
+         placeholder="Buscar e-mail em todo o histórico: assunto, cliente, OT/ref., destino, produto, nº da PC…  ( / )">
+</div>
+<section class="busca-resultado" data-busca-resultado hidden aria-live="polite">
+  <p class="sutil busca-resumo"><span data-busca-resumo></span> · <button type="button" class="link-botao" data-busca-limpar>limpar busca</button></p>
+  <div data-busca-lista></div>
+</section>
+
+{% set vazios = {
+  'conferir': 'Nada para conferir agora. ✔',
+  'repetidas': 'Nenhuma carga com referência já cadastrada.',
+  'prontas': 'Nenhuma carga pronta esperando cadastro.',
+  'ignoradas': 'Nenhum e-mail ignorado nos últimos dias.',
+} %}
+{% set descricoes = {
+  'ignoradas': 'Remetente fora da lista, assunto que não é programação ou resposta sem carga nova.',
+} %}
+<div class="cabeca-abas" data-com-abas>
+<nav class="abas" role="tablist" aria-label="Situação dos e-mails">
+  {% for chave, titulo in abas %}
+  <button type="button" class="aba aba-{{ chave }}" role="tab" id="aba-{{ chave }}" aria-controls="painel-{{ chave }}"
+          aria-selected="false" tabindex="-1" data-aba="{{ chave }}">
+    {% set n = {'conferir': resumo.conferir, 'repetidas': resumo.repetidas, 'prontas': resumo.prontas,
+                'concluidas': resumo.concluidas}.get(chave, grupos[chave]|length) %}
+    {#- Conferir sem carga mas com e-mail (lendo / erro na leitura): mostra os e-mails, para não ficar "0". -#}
+    {% set por_email = chave == 'ignoradas' or (chave == 'conferir' and not n and resumo.conferir_msgs) %}
+    {% if chave == 'conferir' and por_email %}{% set n = resumo.conferir_msgs %}{% endif %}
+    {{ titulo }} <span class="contagem" data-fila-n="{{ chave }}" {% if not n %}data-zero{% endif %}
+      title="{{ 'e-mails' if por_email else 'cargas' }}">{{ n }}{% if por_email and chave == 'conferir' %} ✉{% endif %}</span>
+  </button>
+  {% endfor %}
+</nav>
+<form class="periodo" method="get" action="{{ url_for('fila') }}" data-periodo>
+  <label for="periodo-dias" class="sutil">Período</label>
+  <select id="periodo-dias" name="dias">
+    {% for n, rotulo in periodos %}<option value="{{ n }}" {{ 'selected' if periodo.dias == n }}>{{ rotulo }}</option>{% endfor %}
+    <option value="datas" {{ 'selected' if periodo.tipo == 'datas' }}>Escolher datas…</option>
+  </select>
+  <span class="periodo-datas" {% if periodo.tipo != 'datas' %}hidden{% endif %}>
+    <input type="date" name="de" value="{{ periodo.de }}" aria-label="De" {% if periodo.tipo != 'datas' %}disabled{% endif %}>
+    <span class="sutil">a</span>
+    <input type="date" name="ate" value="{{ periodo.ate }}" aria-label="Até" {% if periodo.tipo != 'datas' %}disabled{% endif %}>
+    <button class="botao peq" type="submit">Filtrar</button>
+  </span>
+</form>
+</div>
+{% set ano = periodo.de[:4] != periodo.ate[:4] %}
+{% set intervalo = periodo.de[8:10] ~ '/' ~ periodo.de[5:7] ~ ('/' ~ periodo.de[:4] if ano else '') ~ ' a '
+                   ~ periodo.ate[8:10] ~ '/' ~ periodo.ate[5:7] ~ ('/' ~ periodo.ate[:4] if ano else '') %}
+<p class="sutil nota-periodo" data-com-abas><span data-nota-periodo="emails">Recebidos de {{ intervalo }}.<span data-fora-periodo {% if not resumo.fora_periodo %}hidden{% endif %}>
+    <b class="fora-periodo">⚠ <span data-fora-n>{{ resumo.fora_periodo }}</span> e-mail(s) ainda pedem ação fora deste período</b> —
+    <a data-fora-link href="{{ url_for('fila') }}?{{ resumo.fora_link }}">mostrar todos</a></span></span>
+  <span data-nota-periodo="concluidas" hidden>Cadastradas ou descartadas de {{ intervalo }} (pela data do cadastro).</span></p>
+
+{% for chave, titulo in abas %}
+<section class="painel-aba" role="tabpanel" id="painel-{{ chave }}" aria-labelledby="aba-{{ chave }}" data-painel="{{ chave }}" hidden>
+  {% if chave == 'concluidas' %}
+  {#- Uma linha por PC/carga, montada pelo app.js a partir de /api/concluidas. -#}
+  <div class="concluidas-barra">
+    <label class="sr" for="busca-concluidas">Buscar nas concluídas</label>
+    <input type="search" id="busca-concluidas" data-concluidas-busca placeholder="Buscar PC, OT, cliente, destino…  ( / )" autocomplete="off">
+    <label class="sr" for="situacao-concluidas">Situação</label>
+    <select id="situacao-concluidas" data-concluidas-situacao>
+      <option value="">Cadastradas e descartadas</option>
+      <option value="cadastrada">Só cadastradas</option>
+      <option value="descartada">Só descartadas</option>
+    </select>
+    <label class="sr" for="usuario-concluidas">Usuário</label>
+    <select id="usuario-concluidas" data-concluidas-usuario><option value="">Todos os usuários</option></select>
+  </div>
+  <p class="concluidas-totais" data-concluidas-totais aria-live="polite"></p>
+  <div data-concluidas><p class="sutil">Carregando…</p></div>
+  <p class="vazio" data-concluidas-vazio hidden></p>
+  <div class="concluidas-mais"><button class="botao" type="button" data-concluidas-mais hidden>Mostrar mais</button></div>
+  {% else %}
+  {% if descricoes[chave] %}<p class="sutil">{{ descricoes[chave] }}</p>{% endif %}
+  {% if chave in ('conferir', 'repetidas', 'prontas') %}<p class="sutil contagem-emails" data-fila-emails="{{ chave }}" {% if not grupos[chave] %}hidden{% endif %}>{{ grupos[chave]|length }} e-mail(s) nesta aba</p>{% endif %}
+  <div data-fila-grupo="{{ chave }}">{% for m in grupos[chave] %}{{ linha_mensagem(m) }}{% endfor %}</div>
+  <p class="vazio" data-fila-vazio="{{ chave }}" {% if grupos[chave] %}hidden{% endif %}>{{ vazios[chave] }}</p>
+  {% endif %}
+</section>
+{% endfor %}
+
+<dialog id="envio" class="dialogo" aria-labelledby="envio-titulo">
+  <form id="form-envio">
+    <h2 id="envio-titulo">Enviar e-mail ou PDF</h2>
+    <p class="sutil">E-mail salvo (.eml), impressão do e-mail em PDF ou o PDF do cliente (ex.: ordem de expedição).</p>
+    <label>Arquivo <input type="file" name="arquivo" accept=".eml,.pdf" required></label>
+    <label>Cliente
+      <select name="remetente_id">
+        <option value="">Descobrir pelo remetente do e-mail</option>
+        {% for r in remetentes %}<option value="{{ r.id }}">{{ r.nome }}</option>{% endfor %}
+      </select>
+    </label>
+    <p class="erro-form" data-erro-envio role="alert" hidden></p>
+    <div class="acoes">
+      <button class="botao" type="button" data-fechar>Cancelar</button>
+      <button class="botao primario" type="submit">Enviar</button>
+    </div>
+  </form>
+</dialog>
+{% endblock %}
+
+{% block scripts %}<script>iniciarFila();</script>{% endblock %}

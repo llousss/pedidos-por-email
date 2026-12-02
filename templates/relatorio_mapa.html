@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% block titulo %}Uso do mapa · Programação de carga{% endblock %}
+{% block classe_main %}conteudo rel{% endblock %}
+
+{% macro barra(pct) %}<span class="rel-barra" aria-hidden="true"><i style="width: {{ pct }}%"></i></span>{% endmacro %}
+
+{% block conteudo %}
+{% set periodo_txt = 'nos últimos ' ~ r.dias ~ ' dias' %}
+{% set e = r.escolhas %}
+{% set mapa = e.origens[0] %}
+<div class="rel-cab">
+  <div>
+    <h1>Uso do mapa</h1>
+    <p class="sutil">Para saber se o mapa está ajudando a programar: quem abre, de que tela sai a placa, em que posição do ranking
+      ela estava e quanto tempo leva para escolher. Só lê o histórico do sistema, nada vai ao ERP.</p>
+  </div>
+  <nav class="rel-periodo" aria-label="Período">
+    {% for n in r.periodos %}<a href="{{ url_for('relatorio_uso_mapa', dias=n) }}" {% if n == r.dias %}aria-current="page"{% endif %}>{{ n }} dias</a>{% endfor %}
+  </nav>
+</div>
+<p class="sutil rel-desde">De {{ r.desde_texto }} até hoje. <a href="{{ url_for('tela_mapa') }}">Voltar ao mapa</a></p>
+
+<section class="resumo rel-numeros" aria-label="Resumo do período">
+  <div class="numero"><b>{{ e.total }}</b><span>{{ 'escolha' if e.total == 1 else 'escolhas' }} de veículo</span></div>
+  <div class="numero"><b>{{ mapa.total }}{% if e.total %} <small>({{ mapa.pct }}%)</small>{% endif %}</b><span>pelo mapa</span></div>
+  <div class="numero"><b>{{ r.acessos.pessoas|length }}</b><span>{{ 'pessoa abriu' if r.acessos.pessoas|length == 1 else 'pessoas abriram' }} o mapa</span></div>
+  <div class="numero"><b>{{ mapa.mediana_texto }}</b><span>tempo típico no mapa, da carga aberta até a escolha</span></div>
+</section>
+
+<h2>De que tela saiu a placa</h2>
+{% if e.total %}
+<table class="rel-tabela">
+  <thead><tr><th scope="col">Tela</th><th scope="col">Escolhas</th><th scope="col" class="rel-num" title="A placa saiu da carga em até 2 minutos">Desfeitas</th></tr></thead>
+  <tbody>
+  {% for o in e.origens %}
+    <tr><th scope="row">{{ o.rotulo }}</th>
+      <td><span class="rel-valor">{{ barra(o.barra) }}<b>{{ o.total }}</b> <span class="sutil">({{ o.pct }}%)</span></span></td>
+      <td class="rel-num">{{ o.desfeitas or '—' }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% if e.quem|length > 1 or (e.quem and e.quem[0].total > 1) %}
+<details class="rel-mais">
+  <summary>Por pessoa</summary>
+  <table class="rel-tabela">
+    <thead><tr><th scope="col">Pessoa</th><th scope="col" class="rel-num">Mapa</th><th scope="col" class="rel-num">Encaixe</th>
+      <th scope="col" class="rel-num">Veículos</th><th scope="col" class="rel-num">Total</th></tr></thead>
+    <tbody>
+    {% for q in e.quem %}
+      <tr><th scope="row">{{ q.nome }}</th><td class="rel-num">{{ q.mapa or '—' }}</td><td class="rel-num">{{ q.encaixe or '—' }}</td>
+        <td class="rel-num">{{ q.veiculos or '—' }}</td><td class="rel-num"><b>{{ q.total }}</b></td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</details>
+{% endif %}
+{% else %}
+<p class="vazio">Ninguém pôs placa em carga {{ periodo_txt }} (nem pelo mapa, nem pelo Encaixe, nem pela tela Veículos).</p>
+{% endif %}
+
+<h2>Posição da placa escolhida no ranking</h2>
+<p class="sutil rel-nota">1º = a placa que o sistema pôs em primeiro lugar. Escolher sempre longe do topo indica que a nota não está
+  pesando o que o programador pesa. A tela Veículos não usa o ranking, por isso fica de fora.</p>
+<div class="rel-grade">
+  {% for o in e.origens if o.ranking %}
+  <section class="rel-cartao" aria-labelledby="pos-{{ o.chave }}">
+    <h3 id="pos-{{ o.chave }}">{{ o.rotulo }}</h3>
+    {% if o.com_posicao %}
+    <table class="rel-tabela compacta">
+      <thead><tr><th scope="col">Posição</th><th scope="col">Escolhas</th></tr></thead>
+      <tbody>
+      {% for p in o.posicoes %}
+        <tr><th scope="row">{{ p.rotulo }}</th><td><span class="rel-valor">{{ barra(p.barra) }}<b>{{ p.n }}</b> <span class="sutil">({{ p.pct }}%)</span></span></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if o.sem_posicao %}<p class="sutil rel-nota">{{ o.sem_posicao }} sem a posição gravada.</p>{% endif %}
+    {% else %}
+    <p class="vazio">Ainda sem escolhas pelo {{ o.rotulo|lower }} {{ periodo_txt }}.</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+
+<h2>Tempo da carga aberta até a escolha</h2>
+<p class="sutil rel-nota">Conta do clique na carga (no mapa ou na fila do Encaixe) até o "Usar" confirmado. Só as escolhas feitas
+  depois desta versão têm o tempo; tempo acima de 2 h não é contado (a pessoa saiu e voltou).</p>
+<div class="rel-grade">
+  {% for o in e.origens if o.ranking %}
+  <section class="rel-cartao" aria-labelledby="tempo-{{ o.chave }}">
+    <h3 id="tempo-{{ o.chave }}">{{ o.rotulo }}{% if o.medidos %} <span class="sutil rel-mediana">· típico {{ o.mediana_texto }}</span>{% endif %}</h3>
+    {% if o.medidos %}
+    <table class="rel-tabela compacta">
+      <thead><tr><th scope="col">Tempo</th><th scope="col">Escolhas</th></tr></thead>
+      <tbody>
+      {% for t in o.tempos %}
+        <tr><th scope="row">{{ t.rotulo }}</th><td><span class="rel-valor">{{ barra(t.barra) }}<b>{{ t.n }}</b> <span class="sutil">({{ t.pct }}%)</span></span></td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if o.total > o.medidos %}<p class="sutil rel-nota">{{ o.total - o.medidos }} escolha(s) sem tempo medido.</p>{% endif %}
+    {% else %}
+    <p class="vazio">Ainda sem tempo medido no {{ o.rotulo|lower }} {{ periodo_txt }}.</p>
+    {% endif %}
+  </section>
+  {% endfor %}
+</div>
+
+<h2>Quem abriu o mapa</h2>
+<p class="sutil rel-nota">Conta uma vez por dia em cada navegador (abrir de novo ou recarregar no mesmo dia não soma).</p>
+{% if r.acessos.pessoas %}
+<div class="rel-grade">
+  <section class="rel-cartao" aria-labelledby="acesso-pessoa">
+    <h3 id="acesso-pessoa">Por pessoa</h3>
+    <table class="rel-tabela compacta">
+      <thead><tr><th scope="col">Pessoa</th><th scope="col">Dias</th><th scope="col">Último</th></tr></thead>
+      <tbody>
+      {% for p in r.acessos.pessoas %}
+        <tr><th scope="row">{{ p.nome }}</th><td><span class="rel-valor">{{ barra(p.barra) }}<b>{{ p.dias }}</b></span></td>
+          <td class="sutil">{{ p.ultimo_texto }}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  <section class="rel-cartao" aria-labelledby="acesso-dia">
+    <h3 id="acesso-dia">Por dia</h3>
+    <table class="rel-tabela compacta">
+      <thead><tr><th scope="col">Dia</th><th scope="col">Pessoas</th><th scope="col">TV</th></tr></thead>
+      <tbody>
+      {% for d in r.acessos.dias %}
+        <tr><th scope="row">{{ d.rotulo }}</th><td><span class="rel-valor">{{ barra(d.barra) }}<b>{{ d.pessoas }}</b></span></td>
+          <td>{% if d.tv %}ligada{% else %}<span class="sutil">—</span>{% endif %}</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% if r.acessos.dias|length < r.dias %}<p class="sutil rel-nota">Dias sem ninguém no mapa não aparecem.</p>{% endif %}
+  </section>
+</div>
+{% else %}
+<p class="vazio">Ninguém abriu o mapa {{ periodo_txt }}.</p>
+{% endif %}
+
+<h2>TV da parede</h2>
+{% if r.tv.dias or r.tv.entradas or r.tv.recusadas %}
+<ul class="rel-tv">
+  <li><b>{{ r.tv.dias }}</b> {{ 'dia' if r.tv.dias == 1 else 'dias' }} com a TV mostrando o mapa{% if r.tv.ultima_texto %} <span class="sutil">(último sinal {{ r.tv.ultima_texto }})</span>{% endif %}</li>
+  <li><b>{{ r.tv.entradas }}</b> {{ 'entrada' if r.tv.entradas == 1 else 'entradas' }} pelo link da TV <span class="sutil">(abrir o link de novo, outra TV ou o cookie que venceu)</span></li>
+  {% if r.tv.recusadas %}<li class="texto-erro"><b>{{ r.tv.recusadas }}</b> {{ 'tentativa' if r.tv.recusadas == 1 else 'tentativas' }} com o link da TV errado: se não foi alguém do TI testando, avise o TI.</li>{% endif %}
+</ul>
+{% else %}
+<p class="vazio">A TV não abriu o mapa {{ periodo_txt }}.</p>
+{% endif %}
+
+<details class="rel-mais rel-regras">
+  <summary>Como os números são contados</summary>
+  <ul>
+    <li><b>Escolha de veículo</b>: cada vez que uma carga recebe uma placa diferente da que tinha. Trocar só a saída, a carreta ou o
+      WhatsApp da mesma placa não conta. A primeira placa de uma carga conta mesmo que tenha vindo do e-mail.</li>
+    <li><b>Mapa</b> e <b>Encaixe</b>: o "Usar" de cada tela grava de onde veio e em que posição a placa estava.
+      <b>Veículos e outras telas</b>: placa posta sem o ranking — a tela Veículos e o bloco do veículo na tela do e-mail
+      (as duas gravam igual, não dá para separar). Quem olhou o mapa e digitou a placa na tela Veículos conta como Veículos.</li>
+    <li><b>Desfeitas</b>: a placa saiu da carga em até 2 minutos (o "Desfazer" do mapa ou um engano corrigido).
+      Ela continua contando como escolha.</li>
+    <li><b>Tempo típico</b>: a mediana (metade das escolhas foi mais rápida que isso), que não se deixa levar por uma escolha que
+      ficou aberta enquanto a pessoa atendia o telefone.</li>
+    <li>Testes de validação feitos com "Usar" e "Desfazer" entram nos números: compare com o dia do teste.</li>
+  </ul>
+</details>
+{% endblock %}

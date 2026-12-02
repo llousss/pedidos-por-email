@@ -1,0 +1,75 @@
+{% extends 'base.html' %}
+{% block titulo %}Mapa da frota · Programação de carga{% endblock %}
+{% block classe_body %}pagina-mapa{% if tv %} modo-tv{% endif %}{% endblock %}
+{% block classe_main %}mapa-main{% endblock %}
+{% block cabeca %}<link rel="stylesheet" href="{{ estatico('vendor/leaflet/leaflet.css') }}">
+  <link rel="stylesheet" href="{{ estatico('mapa.css') }}">{% endblock %}
+
+{% block pular %}{% if not tv %}<a class="pular-para" href="#mapa-painel" data-pular-painel>Pular para o painel</a>{% endif %}{% endblock %}
+
+{% block conteudo %}
+<div class="mapa-app">
+  {% if not tv %}
+  <div class="mapa-barra">
+    <div class="mapa-busca">
+      <label class="sr" for="mapa-busca">Buscar veículo, carga ou PV</label>
+      <input type="search" id="mapa-busca" placeholder="Buscar placa, motorista, cliente, PV…  ( / )" autocomplete="off" spellcheck="false"
+             role="combobox" aria-expanded="false" aria-controls="mapa-busca-lista" aria-autocomplete="list" aria-describedby="mapa-busca-resumo">
+      <div class="mapa-busca-caixa" data-busca-caixa hidden>
+        <p class="mapa-busca-resumo" id="mapa-busca-resumo" data-busca-resumo role="status"></p>
+        <div id="mapa-busca-lista" class="mapa-busca-lista" role="listbox" aria-label="Resultados da busca"></div>
+      </div>
+    </div>
+    <label class="sr" for="mapa-base">Base</label>
+    <select id="mapa-base"><option value="">Todas as bases</option></select>
+    <label class="mapa-opcao"><input type="checkbox" id="mapa-terceiros"> Terceiros</label>
+    <div class="mapa-filtros" data-filtros-ativos role="group" aria-label="Filtros ativos" hidden></div>
+    <div class="mapa-barra-dir">
+      <details class="mapa-camadas">
+        <summary>Camadas</summary>
+        <div class="mapa-camadas-caixa">
+          <label class="mapa-opcao"><input type="checkbox" id="cam-coletas" checked> Cargas sem veículo</label>
+          <label class="mapa-opcao"><input type="checkbox" id="cam-vencidas"> Incluir as de coleta já vencida</label>
+          <label class="mapa-opcao"><input type="checkbox" id="cam-destinos"> Linha até o destino (carregados)</label>
+          <label class="mapa-opcao"><input type="checkbox" id="cam-cercas"> Cercas de clientes e pátio</label>
+        </div>
+      </details>
+      <button type="button" class="botao peq" data-ver-tudo title="Volta o mapa para onde está a maior parte da frota">Centralizar na frota</button>
+      <a class="botao peq mapa-tv-link" href="{{ url_for('tela_mapa', tv=1) }}" target="_blank" rel="noopener">Modo TV</a>
+      <span class="sutil mapa-lido" data-mapa-lido>Carregando…</span>
+    </div>
+    <p class="sr" role="status" data-mapa-anuncio></p>
+  </div>
+  {% else %}
+  <header class="tv-faixa">
+    <div class="tv-hora">
+      <time class="tv-relogio" data-tv-relogio>--:--</time>
+      <span class="tv-data" data-tv-data></span>
+    </div>
+    <div class="tv-lido" data-tv-lido>Lendo a frota…</div>
+    <div class="tv-placar" data-tv-placar aria-label="Frota agora"></div>
+  </header>
+  {% endif %}
+  <div class="mapa-corpo">
+    <div id="mapa" class="mapa-leaflet" {% if not tv %}role="application" {% endif %}aria-label="Mapa da frota"></div>
+    {% if tv %}<p class="tv-velho" data-tv-velho role="status" hidden></p>{% endif %}
+    {% if tv %}<aside class="mapa-lado" data-mapa-lado></aside>
+    {% else %}
+    {# celular: o painel vira uma folha sobre o mapa; a alça (botão) alterna fechada / meio / cheia (mapa.js) #}
+    <div class="mapa-folha" data-mapa-folha data-folha="meio">
+      <button type="button" class="folha-alca" data-folha-alca aria-controls="mapa-painel" aria-expanded="true">
+        <span class="folha-pegador" aria-hidden="true"></span>
+        <span class="folha-titulo" data-folha-titulo>Painel</span>
+      </button>
+      <aside id="mapa-painel" class="mapa-lado" data-mapa-lado aria-label="Painel do mapa"></aside>
+    </div>
+    {% endif %}
+  </div>
+</div>
+<script type="application/json" id="dados-mapa">{{ {'consulta': periodo.consulta, 'tv': tv, 'tiles': tiles, 'pickups': pickups, 'simulacao': simulacao}|tojson }}</script>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ estatico('vendor/leaflet/leaflet.js') }}"></script>
+<script src="{{ estatico('mapa.js') }}"></script>
+{% endblock %}

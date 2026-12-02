@@ -1,0 +1,29 @@
+# Testes automáticos a cada push na main e em todo pull request.
+# O painel do servidor lê este resultado e avisa antes de instalar versão com teste vermelho.
+name: testes
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: testes-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  testes:
+    runs-on: windows-latest   # mesmo sistema do servidor
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+          cache: pip
+      - name: Dependências
+        run: python -m pip install -r requirements.txt pytest
+      - name: Testes
+        run: python -m pytest -q

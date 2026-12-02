@@ -1,0 +1,35 @@
+# Credenciais e configuração local
+.env
+.env.*
+!.env.example
+*.env
+credenciais*.json
+*.pem
+*.key
+*.pfx
+*.p12
+
+# Dados gerados em execução (e-mails, anexos, de-para aprendido, usuários)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Logs, build e sistema
+*.log
+build/
+dist/
+*.exe
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

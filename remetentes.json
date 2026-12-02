@@ -1,0 +1,169 @@
+{
+  "_leia": "Exemplo fictício. Só e-mails destes domínios são lidos. cod_remetentes = códigos CLIENTES possíveis do remetente/tomador (escolhido pelo CNPJ ou pela cidade da coleta). extrator: alfa_ot, beta_sap, delta_xlsx ou ia.",
+  "dominios_internos": [
+    "transportadora.example"
+  ],
+  "exigir_autenticacao": true,
+  "remetentes": [
+    {
+      "id": "alfa",
+      "nome": "Alfa Química",
+      "dominios": [
+        "alfa.example",
+        "alfaquimica.example"
+      ],
+      "extrator": "alfa_ot",
+      "cod_remetentes": [
+        1101,
+        1102
+      ]
+    },
+    {
+      "id": "beta",
+      "nome": "Beta",
+      "dominios": [
+        "beta.example"
+      ],
+      "extrator": "beta_sap",
+      "cod_remetentes": [
+        1201
+      ]
+    },
+    {
+      "id": "gama",
+      "nome": "Gama",
+      "dominios": [
+        "gama.example"
+      ],
+      "extrator": "ia",
+      "cod_remetentes": [
+        1301,
+        1302
+      ]
+    },
+    {
+      "id": "delta",
+      "nome": "Delta",
+      "dominios": [
+        "delta.example"
+      ],
+      "extrator": "delta_xlsx",
+      "cod_remetentes": [
+        1401
+      ],
+      "_produto_generico": "Material da planilha sem produto igual no ERP: sugere 18 DIVERSOS (como o operacional faz) em vez de um nome só parecido.",
+      "produto_generico": 18
+    }
+  ],
+  "veiculos": {
+    "CARRETA": 4,
+    "BITREM": 4,
+    "CAVALO": 4,
+    "TRUCK": 5,
+    "TOCO": 6,
+    "3/4": 3,
+    "VUC": 3,
+    "VAN": 1,
+    "PICKUP": 1
+  },
+  "tipo_operacao": {
+    "_leia": "Lista fixa do campo TIPO_OPERACAO (PROG_CARGA). Sugestão = primeira regra que bate (cod_remetente e, se houver, alguma palavra de produto_contem no produto escolhido ou no material do e-mail). A sugestão sempre aparece como \"confira\"; sem regra, fica vazio.",
+    "valores": [
+      "ALFAREV",
+      "SILICA",
+      "GAMA1",
+      "GAMA2",
+      "BETA",
+      "EPSILON"
+    ],
+    "regras": [
+      {
+        "cod_remetente": 1101,
+        "produto_contem": [
+          "PSISIL",
+          "OMISIL"
+        ],
+        "valor": "SILICA"
+      },
+      {
+        "cod_remetente": 1101,
+        "valor": "ALFAREV"
+      },
+      {
+        "cod_remetente": 1301,
+        "valor": "GAMA1"
+      },
+      {
+        "cod_remetente": 1302,
+        "valor": "GAMA2"
+      },
+      {
+        "cod_remetente": 1201,
+        "valor": "BETA"
+      },
+      {
+        "cod_remetente": 1501,
+        "valor": "EPSILON"
+      }
+    ]
+  },
+  "nunca_programacao": {
+    "_leia": "Assuntos que nunca são programação: o e-mail vai para \"Ignorados\" sem passar pela IA, com o corpo guardado (dá para \"Ler de novo\" na tela). Regex sem diferenciar maiúsculas. \"remetentes\" limita a regra a alguns clientes.",
+    "regras": [
+      {
+        "nome": "resposta automática",
+        "assunto": "^\\s*(resposta autom|automatic reply|auto.?reply|out of office|ausente)"
+      },
+      {
+        "nome": "oferta de carga do Fretex",
+        "assunto": "beta\\s*[–-]\\s*oferta de carga\\s+fo\\b",
+        "remetentes": [
+          "beta"
+        ]
+      },
+      {
+        "nome": "placas do Fretex",
+        "assunto": "placas fretex",
+        "remetentes": [
+          "beta"
+        ]
+      },
+      {
+        "nome": "vale-pedágio",
+        "assunto": "vale.?ped[aá]gio"
+      },
+      {
+        "nome": "CT-e",
+        "assunto": "\\bct-?e\\b|\\bctrc\\b"
+      },
+      {
+        "nome": "nota fiscal / DANFE",
+        "assunto": "aguardando (a )?nf\\b|\\bnf fornex\\b|\\bdanfe\\b"
+      },
+      {
+        "nome": "recusa de mercadoria",
+        "assunto": "\\brecusa\\b"
+      },
+      {
+        "nome": "aguardando descarga",
+        "assunto": "aguardando (a )?descarga"
+      },
+      {
+        "nome": "controle de qualidade",
+        "assunto": "controle de qualidade"
+      },
+      {
+        "nome": "demanda XPTO",
+        "assunto": "demanda xpto"
+      },
+      {
+        "nome": "pedido de compras Gama",
+        "assunto": "^\\s*((re|res|fw|fwd|enc)\\s*:\\s*)*gama\\s*-\\s*pedido de compras"
+      },
+      {
+        "nome": "atendimento Alfa (CASE)",
+        "assunto": "case-\\d+:.*(encomenda n[aã]o entregue|supplier inquiry)"
+      }
+    ]
+  }
+}
