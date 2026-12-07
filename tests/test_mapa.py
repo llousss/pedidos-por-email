@@ -256,8 +256,11 @@ def test_procurar_carga_para_o_veiculo(monkeypatch):
     modulo, c = _app_com_login(monkeypatch)
     hoje = datetime.now().date()
     agora = datetime.now()
-    frota = [_veiculo('PERTO01', posicao=(-22.76, -47.11), posicao_em=agora), _veiculo('LONGE01', posicao=(-23.54, -46.31), posicao_em=agora),
-             _veiculo('TERC001', terceiro=True, posicao=(-22.76, -47.11), posicao_em=agora)]
+    # a rota usa o relógio real: as validades (CNH, checklist, MOPP) também, senão o fixo do _veiculo vence com o tempo
+    em_dia = {'posicao_em': agora, 'cnh_vence': agora + timedelta(days=400), 'checklist_vence': agora + timedelta(days=60),
+              'mopp_vence': agora + timedelta(days=400)}
+    frota = [_veiculo('PERTO01', posicao=(-22.76, -47.11), **em_dia), _veiculo('LONGE01', posicao=(-23.54, -46.31), **em_dia),
+             _veiculo('TERC001', terceiro=True, posicao=(-22.76, -47.11), **em_dia)]
     monkeypatch.setattr(modulo, '_leituras_da_frota', lambda chaves=None: {
         'frota': (frota, agora), 'pvs': ({}, agora), 'historico': ({}, agora), 'janelas': (JANELAS, agora)})
     linhas = [_linha_veiculos(1, data=hoje.isoformat()), _linha_veiculos(2, data=(hoje + timedelta(days=5)).isoformat()),

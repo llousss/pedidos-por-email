@@ -1,5 +1,7 @@
 # Pedidos por e-mail
 
+[![testes](https://github.com/llousss/pedidos-por-email/actions/workflows/testes.yml/badge.svg)](https://github.com/llousss/pedidos-por-email/actions/workflows/testes.yml)
+
 Lê a caixa de e-mail em que os clientes pedem transporte, monta a programação de carga com os códigos do ERP e deixa o operador conferir antes de gravar.
 
 > Cópia anonimizada de um sistema em produção numa transportadora: nomes, dados e endereços foram trocados; a lógica é a original.
@@ -25,6 +27,25 @@ flowchart LR
 - **Conferência (`tela.py`, `templates/mensagem.html`):** cada valor aparece com a origem (E-mail, Histórico com percentual, Regra, IA ou Você) e ligado ao trecho do e-mail de onde saiu. Referência repetida em outra PC recente gera alerta e bloqueia até o operador confirmar.
 - **Gravação (`programacao.py`):** o clique em "Cadastrar" grava a programação de carga e os itens numa transação; com placa informada, a programação de veículo (PV) entra na mesma transação. Com o WhatsApp marcado, uma trigger do ERP põe a PV na fila do bot, que é outro sistema.
 - **Telas irmãs:** o Encaixe (`sugestao.py`) dá uma nota de 0 a 100 a cada veículo candidato a uma carga; o Mapa da frota (`mapa.py`, `static/mapa.js`) mostra a última posição do rastreador, o status da viagem e a rota por estrada (OSRM).
+
+## Telas
+
+Capturadas com o modo demonstração (`python demo.py`): e-mails, clientes, códigos e placas fictícios.
+
+![Fila de e-mails](docs/telas/fila.png)
+Fila: cada e-mail lido vira cargas para conferir; as abas separam o que pede decisão, referência repetida, prontas e ignoradas.
+
+![Conferência de um pedido](docs/telas/conferencia.png)
+Conferência: à esquerda o e-mail com os trechos que viraram dado; à direita cada campo com o valor para o ERP, a origem e o que precisa ser confirmado.
+
+![Simulação do cadastro](docs/telas/simulacao.png)
+"Cadastrar" em modo simulação: mostra as linhas que seriam gravadas no ERP, sem gravar.
+
+![Tela Veículos](docs/telas/veiculos.png)
+Veículos: uma linha por carga, com placa, motorista e o que falta para gerar a PC e a PV.
+
+![Do e-mail à simulação do cadastro](docs/telas/fluxo-conferencia.gif)
+Fluxo: e-mail na fila, conferência dos campos, "Confirmar tudo" e cadastro simulado.
 
 ## Decisões técnicas
 
@@ -66,6 +87,18 @@ O sistema depende do banco do ERP, com as tabelas de programação, clientes, pr
 - o login e a fila de e-mails abrem, porque vêm do banco local;
 - ler um e-mail novo não funciona: o de-para consulta o histórico no ERP, e o texto livre precisa do Gemini (`GOOGLE_PROJECT_ID` e credenciais).
 
+### Modo demonstração (sem ERP, sem Gmail, sem Gemini)
+
+```bat
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\python demo.py
+```
+
+Abre em `http://127.0.0.1:8000` (outra porta: `set PORTA=5600` antes). Login `DEMO`, senha `demonstracao` (troque com a variável `DEMO_SENHA`). O banco local é um SQLite temporário, criado a cada execução; o `.env` não é lido.
+
+Na partida, `demo.py` entrega quatro e-mails fictícios pelo mesmo caminho da captura do Gmail (`Processador.receber`): duas programações no layout fixo da Alfa, uma resposta automática e um remetente fora da lista. O extrator, a pontuação do de-para, a montagem da proposta, a tela de conferência e o "Cadastrar" em modo simulação são os de produção. O que muda é só a leitura do ERP: `ResolvedorDemo` herda o `depara.Resolvedor` e responde as consultas de histórico, cadastro, linhas e referência repetida com tabelas pequenas definidas no próprio `demo.py`. Encaixe, Mapa e a situação das PVs leem o ERP direto e mostram o aviso de ERP fora do ar. Nenhuma conexão de rede é aberta (o teste `tests/test_demo.py` confere isso bloqueando sockets).
+
 Com `GMAIL_USUARIO` vazio, a captura fica desligada e só vale o envio de arquivo pela tela.
 
 ## Testes
@@ -74,12 +107,13 @@ Com `GMAIL_USUARIO` vazio, a captura fica desligada e só vale o envio de arquiv
 .venv\Scripts\python -m pytest -q
 ```
 
-Não acessam rede nem banco real. Cobrem os extratores de layout fixo e de planilha, o filtro de assunto e de conversa, o de-para com histórico simulado (tomador, fornecedor, terminais, linha), a montagem das linhas e a gravação com conexão falsa (ordem da trava, colisão de número, duplicidade), a PV e a conferência do veículo, o ranking do Encaixe, o mapa (status, rastro, cache, modo TV por token), a ordem de coleta em PDF, as telas e endpoints Flask, os usuários e as sessões ativas.
+Não acessam rede nem banco real. Cobrem o modo demonstração (e-mails de exemplo até a proposta e o app subindo sem rede), os extratores de layout fixo e de planilha, o filtro de assunto e de conversa, o de-para com histórico simulado (tomador, fornecedor, terminais, linha), a montagem das linhas e a gravação com conexão falsa (ordem da trava, colisão de número, duplicidade), a PV e a conferência do veículo, o ranking do Encaixe, o mapa (status, rastro, cache, modo TV por token), a ordem de coleta em PDF, as telas e endpoints Flask, os usuários e as sessões ativas.
 
 ## Estrutura
 
 ```
 app.py              rotas Flask, login, simulação, inicialização
+demo.py             modo demonstração: dados fictícios no lugar do ERP
 captura_gmail.py    leitura da caixa (Gmail API)
 entrada.py          e-mail/anexos -> Mensagem
 processamento.py    fila de leitura, filtro de assunto, montagem das propostas
@@ -97,6 +131,7 @@ remetentes.json     clientes aceitos, extrator, regras de sugestão (exemplo fic
 static/, templates/ front-end
 sql/                permissões do login no ERP (exemplo)
 tests/
+docs/telas/         capturas do modo demonstração
 ```
 
 ---
