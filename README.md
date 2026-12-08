@@ -47,6 +47,10 @@ Veículos: uma linha por carga, com placa, motorista e o que falta para gerar a 
 ![Do e-mail à simulação do cadastro](docs/telas/fluxo-conferencia.gif)
 Fluxo: e-mail na fila, conferência dos campos, "Confirmar tudo" e cadastro simulado.
 
+## Mapa da arquitetura
+
+Mapa interativo com as camadas, os fluxos passo a passo e os gargalos, cada um apontando a linha do código: [abrir o mapa](https://matheusggl.pages.dev/arquitetura/pedidos-por-email). A fonte está em [`docs/arquitetura/`](docs/arquitetura/) (`arquitetura.json` e `metricas.json` geram o `painel.html`).
+
 ## Decisões técnicas
 
 - **Procedência em todo campo** — o operador vê por que cada valor foi sugerido e confere rápido, sem confiar no sistema às cegas.

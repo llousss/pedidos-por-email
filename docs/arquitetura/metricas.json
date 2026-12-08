@@ -1,0 +1,1488 @@
+{
+ "gerado_em": "2026-12-08T11:50:46",
+ "projeto": "pedidos-por-email",
+ "totais": {
+  "arquivos": 58,
+  "linhas": 17871,
+  "por_linguagem": {
+   "Python": 10634,
+   "JavaScript": 4511,
+   "CSS": 1880,
+   "HTML": 797,
+   "SQL": 42,
+   "Batch": 7
+  }
+ },
+ "git": {
+  "commits": 2,
+  "commits_90d": 2,
+  "primeiro_commit": "2026-12-02",
+  "ultimo_commit": {
+   "hash": "8ddf87b",
+   "data": "2026-12-07",
+   "mensagem": "Modo demonstração, telas e selo do CI"
+  }
+ },
+ "arvore": {
+  "nome": ".",
+  "caminho": "",
+  "linhas": 17871,
+  "filhos": [
+   {
+    "nome": "static",
+    "caminho": "static",
+    "linhas": 6391,
+    "filhos": [
+     {
+      "nome": "app.js",
+      "caminho": "static/app.js",
+      "linhas": 2278
+     },
+     {
+      "nome": "mapa.js",
+      "caminho": "static/mapa.js",
+      "linhas": 2227
+     },
+     {
+      "nome": "app.css",
+      "caminho": "static/app.css",
+      "linhas": 730
+     },
+     {
+      "nome": "vendor",
+      "caminho": "static/vendor",
+      "linhas": 611,
+      "filhos": [
+       {
+        "nome": "leaflet",
+        "caminho": "static/vendor/leaflet",
+        "linhas": 611,
+        "filhos": [
+         {
+          "nome": "leaflet.css",
+          "caminho": "static/vendor/leaflet/leaflet.css",
+          "linhas": 605
+         },
+         {
+          "nome": "leaflet.js",
+          "caminho": "static/vendor/leaflet/leaflet.js",
+          "linhas": 6
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "nome": "mapa.css",
+      "caminho": "static/mapa.css",
+      "linhas": 545
+     }
+    ]
+   },
+   {
+    "nome": "tests",
+    "caminho": "tests",
+    "linhas": 2761,
+    "filhos": [
+     {
+      "nome": "test_veiculos.py",
+      "caminho": "tests/test_veiculos.py",
+      "linhas": 504
+     },
+     {
+      "nome": "test_terminais_volumes.py",
+      "caminho": "tests/test_terminais_volumes.py",
+      "linhas": 297
+     },
+     {
+      "nome": "test_mapa.py",
+      "caminho": "tests/test_mapa.py",
+      "linhas": 282
+     },
+     {
+      "nome": "test_filtro_conversa_delta.py",
+      "caminho": "tests/test_filtro_conversa_delta.py",
+      "linhas": 247
+     },
+     {
+      "nome": "test_mapa_cache.py",
+      "caminho": "tests/test_mapa_cache.py",
+      "linhas": 229
+     },
+     {
+      "nome": "test_tela.py",
+      "caminho": "tests/test_tela.py",
+      "linhas": 198
+     },
+     {
+      "nome": "test_fluxo.py",
+      "caminho": "tests/test_fluxo.py",
+      "linhas": 186
+     },
+     {
+      "nome": "test_mapa_tv.py",
+      "caminho": "tests/test_mapa_tv.py",
+      "linhas": 157
+     },
+     {
+      "nome": "test_extratores.py",
+      "caminho": "tests/test_extratores.py",
+      "linhas": 144
+     },
+     {
+      "nome": "test_relatorio_mapa.py",
+      "caminho": "tests/test_relatorio_mapa.py",
+      "linhas": 118
+     },
+     {
+      "nome": "test_sugestao.py",
+      "caminho": "tests/test_sugestao.py",
+      "linhas": 108
+     },
+     {
+      "nome": "test_ordem_coleta.py",
+      "caminho": "tests/test_ordem_coleta.py",
+      "linhas": 99
+     },
+     {
+      "nome": "test_demo.py",
+      "caminho": "tests/test_demo.py",
+      "linhas": 60
+     },
+     {
+      "nome": "test_planilha_xls.py",
+      "caminho": "tests/test_planilha_xls.py",
+      "linhas": 49
+     },
+     {
+      "nome": "test_usuarios.py",
+      "caminho": "tests/test_usuarios.py",
+      "linhas": 39
+     },
+     {
+      "nome": "test_sessoes_ativas.py",
+      "caminho": "tests/test_sessoes_ativas.py",
+      "linhas": 23
+     },
+     {
+      "nome": "conftest.py",
+      "caminho": "tests/conftest.py",
+      "linhas": 21
+     }
+    ]
+   },
+   {
+    "nome": "app.py",
+    "caminho": "app.py",
+    "linhas": 1661
+   },
+   {
+    "nome": "depara.py",
+    "caminho": "depara.py",
+    "linhas": 823
+   },
+   {
+    "nome": "templates",
+    "caminho": "templates",
+    "linhas": 797,
+    "filhos": [
+     {
+      "nome": "mensagem.html",
+      "caminho": "templates/mensagem.html",
+      "linhas": 247
+     },
+     {
+      "nome": "relatorio_mapa.html",
+      "caminho": "templates/relatorio_mapa.html",
+      "linhas": 160
+     },
+     {
+      "nome": "fila.html",
+      "caminho": "templates/fila.html",
+      "linhas": 145
+     },
+     {
+      "nome": "mapa.html",
+      "caminho": "templates/mapa.html",
+      "linhas": 72
+     },
+     {
+      "nome": "base.html",
+      "caminho": "templates/base.html",
+      "linhas": 68
+     },
+     {
+      "nome": "veiculos.html",
+      "caminho": "templates/veiculos.html",
+      "linhas": 59
+     },
+     {
+      "nome": "encaixe.html",
+      "caminho": "templates/encaixe.html",
+      "linhas": 33
+     },
+     {
+      "nome": "login.html",
+      "caminho": "templates/login.html",
+      "linhas": 13
+     }
+    ]
+   },
+   {
+    "nome": "extratores",
+    "caminho": "extratores",
+    "linhas": 734,
+    "filhos": [
+     {
+      "nome": "ia_livre.py",
+      "caminho": "extratores/ia_livre.py",
+      "linhas": 173
+     },
+     {
+      "nome": "modelo.py",
+      "caminho": "extratores/modelo.py",
+      "linhas": 152
+     },
+     {
+      "nome": "alfa_ot.py",
+      "caminho": "extratores/alfa_ot.py",
+      "linhas": 140
+     },
+     {
+      "nome": "beta_sap.py",
+      "caminho": "extratores/beta_sap.py",
+      "linhas": 127
+     },
+     {
+      "nome": "delta_xlsx.py",
+      "caminho": "extratores/delta_xlsx.py",
+      "linhas": 122
+     },
+     {
+      "nome": "__init__.py",
+      "caminho": "extratores/__init__.py",
+      "linhas": 20
+     }
+    ]
+   },
+   {
+    "nome": "tela.py",
+    "caminho": "tela.py",
+    "linhas": 584
+   },
+   {
+    "nome": "programacao.py",
+    "caminho": "programacao.py",
+    "linhas": 552
+   },
+   {
+    "nome": "armazenamento.py",
+    "caminho": "armazenamento.py",
+    "linhas": 504
+   },
+   {
+    "nome": "sugestao.py",
+    "caminho": "sugestao.py",
+    "linhas": 452
+   },
+   {
+    "nome": "veiculo.py",
+    "caminho": "veiculo.py",
+    "linhas": 350
+   },
+   {
+    "nome": "processamento.py",
+    "caminho": "processamento.py",
+    "linhas": 294
+   },
+   {
+    "nome": "mapa.py",
+    "caminho": "mapa.py",
+    "linhas": 271
+   },
+   {
+    "nome": "ia_extracao.py",
+    "caminho": "ia_extracao.py",
+    "linhas": 267
+   },
+   {
+    "nome": "entrada.py",
+    "caminho": "entrada.py",
+    "linhas": 253
+   },
+   {
+    "nome": "ordem_coleta.py",
+    "caminho": "ordem_coleta.py",
+    "linhas": 250
+   },
+   {
+    "nome": "demo.py",
+    "caminho": "demo.py",
+    "linhas": 216
+   },
+   {
+    "nome": "relatorio_mapa.py",
+    "caminho": "relatorio_mapa.py",
+    "linhas": 210
+   },
+   {
+    "nome": "ferramentas",
+    "caminho": "ferramentas",
+    "linhas": 111,
+    "filhos": [
+     {
+      "nome": "consulta_db.py",
+      "caminho": "ferramentas/consulta_db.py",
+      "linhas": 111
+     }
+    ]
+   },
+   {
+    "nome": "captura_gmail.py",
+    "caminho": "captura_gmail.py",
+    "linhas": 101
+   },
+   {
+    "nome": "usuarios.py",
+    "caminho": "usuarios.py",
+    "linhas": 99
+   },
+   {
+    "nome": "configuracao.py",
+    "caminho": "configuracao.py",
+    "linhas": 71
+   },
+   {
+    "nome": "sessoes_ativas.py",
+    "caminho": "sessoes_ativas.py",
+    "linhas": 70
+   },
+   {
+    "nome": "sql",
+    "caminho": "sql",
+    "linhas": 42,
+    "filhos": [
+     {
+      "nome": "permissoes.sql",
+      "caminho": "sql/permissoes.sql",
+      "linhas": 42
+     }
+    ]
+   },
+   {
+    "nome": "iniciar.bat",
+    "caminho": "iniciar.bat",
+    "linhas": 7
+   }
+  ]
+ },
+ "arquivos": [
+  {
+   "caminho": "static/app.js",
+   "linhas": 2278,
+   "linhas_total": 2419,
+   "linguagem": "JavaScript",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "static/mapa.js",
+   "linhas": 2227,
+   "linhas_total": 2340,
+   "linguagem": "JavaScript",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "app.py",
+   "linhas": 1661,
+   "linhas_total": 1932,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "depara.py",
+   "linhas": 823,
+   "linhas_total": 914,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "static/app.css",
+   "linhas": 730,
+   "linhas_total": 754,
+   "linguagem": "CSS",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "static/vendor/leaflet/leaflet.css",
+   "linhas": 605,
+   "linhas_total": 661,
+   "linguagem": "CSS",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tela.py",
+   "linhas": 584,
+   "linhas_total": 660,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "programacao.py",
+   "linhas": 552,
+   "linhas_total": 635,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "static/mapa.css",
+   "linhas": 545,
+   "linhas_total": 558,
+   "linguagem": "CSS",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "armazenamento.py",
+   "linhas": 504,
+   "linhas_total": 556,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_veiculos.py",
+   "linhas": 504,
+   "linhas_total": 621,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "sugestao.py",
+   "linhas": 452,
+   "linhas_total": 507,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "veiculo.py",
+   "linhas": 350,
+   "linhas_total": 405,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_terminais_volumes.py",
+   "linhas": 297,
+   "linhas_total": 399,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "processamento.py",
+   "linhas": 294,
+   "linhas_total": 336,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_mapa.py",
+   "linhas": 282,
+   "linhas_total": 338,
+   "linguagem": "Python",
+   "commits_90d": 2
+  },
+  {
+   "caminho": "mapa.py",
+   "linhas": 271,
+   "linhas_total": 318,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "ia_extracao.py",
+   "linhas": 267,
+   "linhas_total": 319,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "entrada.py",
+   "linhas": 253,
+   "linhas_total": 298,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "ordem_coleta.py",
+   "linhas": 250,
+   "linhas_total": 291,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "templates/mensagem.html",
+   "linhas": 247,
+   "linhas_total": 259,
+   "linguagem": "HTML",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_filtro_conversa_delta.py",
+   "linhas": 247,
+   "linhas_total": 286,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_mapa_cache.py",
+   "linhas": 229,
+   "linhas_total": 277,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "demo.py",
+   "linhas": 216,
+   "linhas_total": 272,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "relatorio_mapa.py",
+   "linhas": 210,
+   "linhas_total": 249,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_tela.py",
+   "linhas": 198,
+   "linhas_total": 252,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_fluxo.py",
+   "linhas": 186,
+   "linhas_total": 249,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "extratores/ia_livre.py",
+   "linhas": 173,
+   "linhas_total": 203,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "templates/relatorio_mapa.html",
+   "linhas": 160,
+   "linhas_total": 169,
+   "linguagem": "HTML",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_mapa_tv.py",
+   "linhas": 157,
+   "linhas_total": 191,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "extratores/modelo.py",
+   "linhas": 152,
+   "linhas_total": 182,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "templates/fila.html",
+   "linhas": 145,
+   "linhas_total": 152,
+   "linguagem": "HTML",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_extratores.py",
+   "linhas": 144,
+   "linhas_total": 175,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "extratores/alfa_ot.py",
+   "linhas": 140,
+   "linhas_total": 169,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "extratores/beta_sap.py",
+   "linhas": 127,
+   "linhas_total": 152,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "extratores/delta_xlsx.py",
+   "linhas": 122,
+   "linhas_total": 142,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_relatorio_mapa.py",
+   "linhas": 118,
+   "linhas_total": 141,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "ferramentas/consulta_db.py",
+   "linhas": 111,
+   "linhas_total": 130,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_sugestao.py",
+   "linhas": 108,
+   "linhas_total": 145,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "captura_gmail.py",
+   "linhas": 101,
+   "linhas_total": 121,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "usuarios.py",
+   "linhas": 99,
+   "linhas_total": 122,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_ordem_coleta.py",
+   "linhas": 99,
+   "linhas_total": 130,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "templates/mapa.html",
+   "linhas": 72,
+   "linhas_total": 75,
+   "linguagem": "HTML",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "configuracao.py",
+   "linhas": 71,
+   "linhas_total": 85,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "sessoes_ativas.py",
+   "linhas": 70,
+   "linhas_total": 85,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "templates/base.html",
+   "linhas": 68,
+   "linhas_total": 68,
+   "linguagem": "HTML",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_demo.py",
+   "linhas": 60,
+   "linhas_total": 69,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "templates/veiculos.html",
+   "linhas": 59,
+   "linhas_total": 65,
+   "linguagem": "HTML",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_planilha_xls.py",
+   "linhas": 49,
+   "linhas_total": 65,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "sql/permissoes.sql",
+   "linhas": 42,
+   "linhas_total": 47,
+   "linguagem": "SQL",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_usuarios.py",
+   "linhas": 39,
+   "linhas_total": 46,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "templates/encaixe.html",
+   "linhas": 33,
+   "linhas_total": 37,
+   "linguagem": "HTML",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/test_sessoes_ativas.py",
+   "linhas": 23,
+   "linhas_total": 28,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "tests/conftest.py",
+   "linhas": 21,
+   "linhas_total": 27,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "extratores/__init__.py",
+   "linhas": 20,
+   "linhas_total": 23,
+   "linguagem": "Python",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "templates/login.html",
+   "linhas": 13,
+   "linhas_total": 13,
+   "linguagem": "HTML",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "iniciar.bat",
+   "linhas": 7,
+   "linhas_total": 7,
+   "linguagem": "Batch",
+   "commits_90d": 1
+  },
+  {
+   "caminho": "static/vendor/leaflet/leaflet.js",
+   "linhas": 6,
+   "linhas_total": 6,
+   "linguagem": "JavaScript",
+   "commits_90d": 1
+  }
+ ],
+ "outros_arquivos": [
+  ".env.example",
+  ".gitignore",
+  "README.md",
+  "remetentes.json",
+  "requirements.txt",
+  "static/logo.svg",
+  "static/vendor/leaflet/LICENSE"
+ ],
+ "rotas": [
+  {
+   "arquivo": "app.py",
+   "linha": 251,
+   "metodos": "GET,POST",
+   "caminho": "/login"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 276,
+   "metodos": "GET",
+   "caminho": "/sair"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 429,
+   "metodos": "GET",
+   "caminho": "/"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 443,
+   "metodos": "GET",
+   "caminho": "/api/concluidas"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 468,
+   "metodos": "GET",
+   "caminho": "/api/recentes"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 486,
+   "metodos": "GET",
+   "caminho": "/api/buscar-emails"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 498,
+   "metodos": "GET",
+   "caminho": "/api/fila"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 525,
+   "metodos": "GET",
+   "caminho": "/mensagem/<int:mensagem_id>"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 552,
+   "metodos": "GET",
+   "caminho": "/api/mensagem/<int:mensagem_id>/contadores"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 578,
+   "metodos": "GET",
+   "caminho": "/api/frotas"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 588,
+   "metodos": "GET",
+   "caminho": "/anexo/<int:anexo_id>"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 759,
+   "metodos": "POST",
+   "caminho": "/api/carga/<int:carga_id>"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 782,
+   "metodos": "POST",
+   "caminho": "/api/carga/<int:carga_id>/confirmar"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 799,
+   "metodos": "POST",
+   "caminho": "/api/mensagem/<int:mensagem_id>/confirmar-tipo-operacao"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 852,
+   "metodos": "POST",
+   "caminho": "/api/carga/<int:carga_id>/cadastrar"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1018,
+   "metodos": "GET",
+   "caminho": "/veiculos"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1025,
+   "metodos": "GET",
+   "caminho": "/api/veiculos"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1091,
+   "metodos": "POST",
+   "caminho": "/api/carga/<int:carga_id>/veiculo"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1210,
+   "metodos": "GET",
+   "caminho": "/encaixe"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1217,
+   "metodos": "GET",
+   "caminho": "/api/carga/<int:carga_id>/sugestoes"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1270,
+   "metodos": "GET",
+   "caminho": "/mapa"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1308,
+   "metodos": "GET",
+   "caminho": "/api/mapa/frota"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1323,
+   "metodos": "GET",
+   "caminho": "/api/mapa/coletas"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1475,
+   "metodos": "GET",
+   "caminho": "/api/mapa/veiculo/<placa>/cargas"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1531,
+   "metodos": "GET",
+   "caminho": "/api/mapa/rota/<placa>"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1575,
+   "metodos": "GET",
+   "caminho": "/api/mapa/trecho"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1589,
+   "metodos": "GET",
+   "caminho": "/api/mapa/rastro/<placa>"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1605,
+   "metodos": "GET",
+   "caminho": "/api/mapa/cercas"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1615,
+   "metodos": "GET",
+   "caminho": "/relatorios/mapa"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1625,
+   "metodos": "POST",
+   "caminho": "/api/carga/<int:carga_id>/gerar-pv"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1672,
+   "metodos": "GET",
+   "caminho": "/pv/<int:cod_pv>/ordem-coleta.pdf"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1692,
+   "metodos": "POST",
+   "caminho": "/api/carga/<int:carga_id>/whatsapp"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1730,
+   "metodos": "POST",
+   "caminho": "/api/carga/<int:carga_id>/descartar"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1780,
+   "metodos": "POST",
+   "caminho": "/api/mensagem/<int:mensagem_id>/reprocessar"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1801,
+   "metodos": "POST",
+   "caminho": "/api/remontar"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1814,
+   "metodos": "POST",
+   "caminho": "/api/mensagem/<int:mensagem_id>/descartar"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1839,
+   "metodos": "POST",
+   "caminho": "/api/mensagem/<int:mensagem_id>/restaurar"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1855,
+   "metodos": "POST",
+   "caminho": "/api/carga/<int:carga_id>/restaurar"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1868,
+   "metodos": "POST",
+   "caminho": "/api/upload"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1883,
+   "metodos": "GET",
+   "caminho": "/api/buscar/<tipo>"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1900,
+   "metodos": "GET",
+   "caminho": "/favicon.ico"
+  },
+  {
+   "arquivo": "app.py",
+   "linha": 1905,
+   "metodos": "GET",
+   "caminho": "/saude"
+  }
+ ],
+ "tabelas": [
+  {
+   "nome": "PROGRAMACAO_CARGA",
+   "citacoes": 23,
+   "arquivos": [
+    "depara.py",
+    "programacao.py",
+    "sugestao.py",
+    "tests/test_fluxo.py",
+    "tests/test_veiculos.py",
+    "veiculo.py"
+   ]
+  },
+  {
+   "nome": "CLIENTES",
+   "citacoes": 17,
+   "arquivos": [
+    "demo.py",
+    "depara.py",
+    "mapa.py",
+    "ordem_coleta.py",
+    "sugestao.py"
+   ]
+  },
+  {
+   "nome": "PROGRAMACAO_VEICULO",
+   "citacoes": 13,
+   "arquivos": [
+    "depara.py",
+    "ferramentas/consulta_db.py",
+    "ordem_coleta.py",
+    "programacao.py",
+    "sugestao.py",
+    "tests/test_veiculos.py",
+    "veiculo.py"
+   ]
+  },
+  {
+   "nome": "ITEM_PROG_CARGA",
+   "citacoes": 13,
+   "arquivos": [
+    "depara.py",
+    "programacao.py",
+    "tests/test_veiculos.py"
+   ]
+  },
+  {
+   "nome": "MUNICIPIOS",
+   "citacoes": 12,
+   "arquivos": [
+    "depara.py",
+    "ordem_coleta.py"
+   ]
+  },
+  {
+   "nome": "PRODUTOS",
+   "citacoes": 10,
+   "arquivos": [
+    "demo.py",
+    "depara.py",
+    "ordem_coleta.py",
+    "veiculo.py"
+   ]
+  },
+  {
+   "nome": "VEICULOS",
+   "citacoes": 8,
+   "arquivos": [
+    "ordem_coleta.py",
+    "sugestao.py",
+    "tests/test_veiculos.py",
+    "veiculo.py"
+   ]
+  },
+  {
+   "nome": "MOTORISTAS",
+   "citacoes": 7,
+   "arquivos": [
+    "ordem_coleta.py",
+    "sugestao.py",
+    "tests/test_veiculos.py",
+    "veiculo.py"
+   ]
+  },
+  {
+   "nome": "TIPOS_FROTA",
+   "citacoes": 6,
+   "arquivos": [
+    "demo.py",
+    "depara.py",
+    "sugestao.py",
+    "veiculo.py"
+   ]
+  },
+  {
+   "nome": "LINHAS",
+   "citacoes": 5,
+   "arquivos": [
+    "depara.py"
+   ]
+  },
+  {
+   "nome": "CURSOS_REALIZADOS",
+   "citacoes": 4,
+   "arquivos": [
+    "sugestao.py",
+    "tests/test_veiculos.py",
+    "veiculo.py"
+   ]
+  },
+  {
+   "nome": "POSICOES_RASTREADOR",
+   "citacoes": 2,
+   "arquivos": [
+    "mapa.py",
+    "sugestao.py"
+   ]
+  },
+  {
+   "nome": "ITEM_PROG_VEICULO",
+   "citacoes": 2,
+   "arquivos": [
+    "ordem_coleta.py",
+    "programacao.py"
+   ]
+  },
+  {
+   "nome": "CERCA_PONTO",
+   "citacoes": 1,
+   "arquivos": [
+    "mapa.py"
+   ]
+  },
+  {
+   "nome": "CERCA",
+   "citacoes": 1,
+   "arquivos": [
+    "mapa.py"
+   ]
+  },
+  {
+   "nome": "FILIAIS",
+   "citacoes": 1,
+   "arquivos": [
+    "ordem_coleta.py"
+   ]
+  },
+  {
+   "nome": "ORDENS_SERVICO",
+   "citacoes": 1,
+   "arquivos": [
+    "sugestao.py"
+   ]
+  },
+  {
+   "nome": "BASES",
+   "citacoes": 1,
+   "arquivos": [
+    "sugestao.py"
+   ]
+  },
+  {
+   "nome": "VW_PAINEL_ENTREGAS",
+   "citacoes": 1,
+   "arquivos": [
+    "sugestao.py"
+   ]
+  },
+  {
+   "nome": "CONHECIMENTOS",
+   "citacoes": 1,
+   "arquivos": [
+    "sugestao.py"
+   ]
+  },
+  {
+   "nome": "FILA_ENVIO_BOT",
+   "citacoes": 1,
+   "arquivos": [
+    "veiculo.py"
+   ]
+  }
+ ],
+ "dependencias": [
+  "flask>=3.0.0",
+  "waitress>=3.0.0",
+  "python-dotenv>=1.0.1",
+  "pyodbc>=5.1.0",
+  "pypdf>=5.0.0",
+  "fpdf2>=2.8.0",
+  "openpyxl>=3.1.0",
+  "xlrd>=2.0.1",
+  "google-genai>=1.40.0",
+  "google-api-python-client>=2.140.0",
+  "google-auth>=2.30.0",
+  "pytest>=8.0.0"
+ ],
+ "env_chaves": [
+  "PORTA",
+  "MODO_SIMULACAO",
+  "GRAVAR_EM_PRODUCAO",
+  "SECRET_KEY",
+  "BANCO_LOCAL",
+  "DB_DRIVER",
+  "DB_SERVER",
+  "DB_DATABASE",
+  "DB_USERNAME",
+  "DB_PASSWORD",
+  "GOOGLE_PROJECT_ID",
+  "GOOGLE_LOCATION",
+  "GOOGLE_APPLICATION_CREDENTIALS",
+  "GEMINI_MODEL",
+  "GEMINI_TIMEOUT_S",
+  "GEMINI_PENSAMENTO",
+  "GMAIL_USUARIO",
+  "GMAIL_CREDENCIAIS",
+  "GMAIL_CONSULTA",
+  "GMAIL_INTERVALO_S",
+  "GMAIL_DESLIGADO",
+  "DIAS_REF_REPETIDA",
+  "LEITURAS_SIMULTANEAS",
+  "MAPA_TV_TOKEN",
+  "MAPA_TILES_CLARO",
+  "MAPA_TILES_ESCURO",
+  "MAPA_ATRIBUICAO",
+  "OSRM_URL",
+  "OSRM_VAGAS"
+ ],
+ "sinais": {
+  "segundo_plano": [
+   {
+    "tipo": "thread",
+    "onde": "app.py:19",
+    "trecho": "from concurrent.futures import ThreadPoolExecutor"
+   },
+   {
+    "tipo": "laço com espera",
+    "onde": "app.py:241",
+    "trecho": "time.sleep(1)  # freia tentativa de token em sequência (igual à senha)"
+   },
+   {
+    "tipo": "laço com espera",
+    "onde": "app.py:272",
+    "trecho": "time.sleep(1)  # freia tentativa de senha em sequência"
+   },
+   {
+    "tipo": "cache com trava",
+    "onde": "app.py:563",
+    "trecho": "_TRAVA_FROTAS = threading.Lock()"
+   },
+   {
+    "tipo": "cache com trava",
+    "onde": "app.py:938",
+    "trecho": "_TRAVA_PV = threading.Lock()  # um \"Gerar PV\"/\"Enviar WhatsApp\" por vez (o ERP ainda confere tudo na transação)"
+   },
+   {
+    "tipo": "cache com trava",
+    "onde": "app.py:1076",
+    "trecho": "_TRAVA_VEICULO = threading.Lock()  # 'esperada': a conferência da placa de agora e a gravação vão juntas"
+   },
+   {
+    "tipo": "thread",
+    "onde": "app.py:1191",
+    "trecho": "with ThreadPoolExecutor(len(leituras)) as grupo:"
+   },
+   {
+    "tipo": "servidor WSGI",
+    "onde": "app.py:1932",
+    "trecho": "serve(app, host='0.0.0.0', port=PORTA, threads=8)"
+   },
+   {
+    "tipo": "cache com trava",
+    "onde": "armazenamento.py:80",
+    "trecho": "self._lock = threading.RLock()"
+   },
+   {
+    "tipo": "laço com espera",
+    "onde": "captura_gmail.py:94",
+    "trecho": "time.sleep(intervalo)"
+   },
+   {
+    "tipo": "thread",
+    "onde": "captura_gmail.py:96",
+    "trecho": "threading.Thread(target=laco, name='captura-gmail', daemon=True).start()"
+   },
+   {
+    "tipo": "servidor WSGI",
+    "onde": "demo.py:268",
+    "trecho": "serve(aplicacao.app, host='127.0.0.1', port=porta, threads=4)"
+   },
+   {
+    "tipo": "cache com trava",
+    "onde": "ia_extracao.py:33",
+    "trecho": "_lock = threading.Lock()"
+   },
+   {
+    "tipo": "cache com trava",
+    "onde": "mapa.py:76",
+    "trecho": "self._trava = threading.Lock()"
+   },
+   {
+    "tipo": "cache com trava",
+    "onde": "processamento.py:166",
+    "trecho": "self._lock = threading.Lock()"
+   },
+   {
+    "tipo": "thread",
+    "onde": "processamento.py:191",
+    "trecho": "threading.Thread(target=rodar, name=f'processa-{mensagem_id}', daemon=True).start()"
+   },
+   {
+    "tipo": "cache com trava",
+    "onde": "sessoes_ativas.py:36",
+    "trecho": "self._lock = threading.Lock()"
+   },
+   {
+    "tipo": "cache com trava",
+    "onde": "sugestao.py:222",
+    "trecho": "self._dados, self._lendo, self._trava = {}, set(), threading.Lock()"
+   },
+   {
+    "tipo": "thread",
+    "onde": "sugestao.py:240",
+    "trecho": "threading.Thread(target=self._ler, args=(chave, ler), daemon=True).start()"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/app.js:99",
+    "trecho": "botao.copiadoTimer = setTimeout(() => botao.classList.remove('copiado'), 1500);"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/app.js:147",
+    "trecho": "setTimeout(() => URL.revokeObjectURL(url), 10000);"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/app.js:174",
+    "trecho": "setInterval(marcarTempos, 60000);"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/app.js:581",
+    "trecho": "setInterval(atualizar, 30000);"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/app.js:1317",
+    "trecho": "const vigia = setInterval(async () => {"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/app.js:2010",
+    "trecho": "setInterval(() => {"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/app.js:2316",
+    "trecho": "setInterval(() => { if (document.visibilityState === 'visible' && !estado.ocupado) carregarFila(); }, 60000);"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/app.js:2395",
+    "trecho": "if (sim) { carregar(); timer = setInterval(() => { if (document.visibilityState === 'visible') carregar(); }, 60000); }"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/mapa.js:1591",
+    "trecho": "setInterval(relogioTV, 1000);"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/mapa.js:1592",
+    "trecho": "setInterval(() => { tv.pagina += 1; painelTV(); }, TV_GIRO_MS);"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/mapa.js:1598",
+    "trecho": "parado = setTimeout(() => document.body.classList.add('tv-sem-cursor'), 5000);"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/mapa.js:1650",
+    "trecho": "if (!estado.tvRetentar) estado.tvRetentar = setTimeout(() => { estado.tvRetentar = null; carregarFrota(); }, 20000);"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/mapa.js:2261",
+    "trecho": "setInterval(() => { if (document.visibilityState === 'visible') carregarFrota(); }, 60000);"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/mapa.js:2262",
+    "trecho": "setInterval(() => { if (document.visibilityState === 'visible') carregarColetas(); }, 120000);"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/mapa.js:2263",
+    "trecho": "setInterval(marcarLido, 15000);"
+   },
+   {
+    "tipo": "polling no navegador",
+    "onde": "static/mapa.js:2265",
+    "trecho": "setInterval(() => { if (!estado.sel && !estado.carga) verNucleo(); }, 300000);"
+   }
+  ],
+  "externos": {
+   "SQL Server / ODBC": [
+    "app.py:139",
+    "demo.py:172",
+    "ferramentas/consulta_db.py:62"
+   ],
+   "SQLite": [
+    "armazenamento.py:96"
+   ],
+   "Google APIs": [
+    "captura_gmail.py:31",
+    "captura_gmail.py:32"
+   ],
+   "Arquivos Excel": [
+    "entrada.py:4",
+    "entrada.py:101",
+    "extratores/delta_xlsx.py:45"
+   ],
+   "IA (LLM)": [
+    "ia_extracao.py:57",
+    "ia_extracao.py:58"
+   ],
+   "HTTP de saída": [
+    "mapa.py:12",
+    "mapa.py:222",
+    "mapa.py:228"
+   ],
+   "PDF": [
+    "ordem_coleta.py:13"
+   ]
+  }
+ }
+}

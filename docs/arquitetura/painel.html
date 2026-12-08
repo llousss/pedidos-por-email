@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arquitetura · Pedidos por e-mail</title>
+<style>
+:root{
+  --bg:#f4f5f7; --surface:#fff; --surface-2:#f0f2f5; --surface-3:#e7eaef;
+  --line:#e1e5eb; --line-2:#ccd3dc; --ink:#111620; --ink-2:#444e5f; --ink-3:#768093;
+  --accent:#2563eb; --accent-2:#e3ebfd; --ok:#16803c; --ok-2:#dff3e6; --warn:#b45309; --warn-2:#fdf0dc;
+  --crit:#c62828; --crit-2:#fbe4e4; --band-a:#f9fafb; --band-b:#f3f5f8;
+  --c0:#4f5bd5; --c1:#0f8f8a; --c2:#2563eb; --c3:#7c3aed; --c4:#5b6474; --c5:#0e7490;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.07);
+  --shadow-2:0 10px 30px rgba(16,24,40,.14);
+  --r:12px;
+  --font:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --mono:"Cascadia Code","Cascadia Mono",Consolas,"SF Mono",Menlo,monospace;
+  color-scheme:light;
+}
+[data-tema=escuro]{
+  --bg:#0c0f14; --surface:#141920; --surface-2:#1a2029; --surface-3:#222a35;
+  --line:#242b36; --line-2:#334051; --ink:#e7eaf0; --ink-2:#a9b1be; --ink-3:#758092;
+  --accent:#6d9cff; --accent-2:#1b2a48; --ok:#4ade80; --ok-2:#11301d; --warn:#f2a54d; --warn-2:#382810;
+  --crit:#f87171; --crit-2:#3b1a1a; --band-a:#11151b; --band-b:#0f1318;
+  --c0:#8f97ff; --c1:#2dd4bf; --c2:#63a6fb; --c3:#a98bfa; --c4:#9aa6b8; --c5:#22d3ee;
+  --shadow:0 1px 2px rgba(0,0,0,.35); --shadow-2:0 12px 30px rgba(0,0,0,.55);
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+.num{font-variant-numeric:tabular-nums}
+#app{max-width:1640px;margin:0 auto;padding:22px 24px 40px}
+
+/* ---------- topo ---------- */
+.topo{display:flex;justify-content:space-between;align-items:flex-start;gap:24px;flex-wrap:wrap}
+.topo-id{display:flex;gap:14px;align-items:center;min-width:0}
+.marca{width:42px;height:42px;border-radius:11px;background:var(--ink);color:var(--bg);display:grid;place-items:center;flex:none}
+.marca svg{width:22px;height:22px}
+h1{font-size:21px;line-height:1.2;margin:0;font-weight:650;letter-spacing:-.01em}
+.frase{margin:3px 0 0;color:var(--ink-2);max-width:820px}
+.topo-meta{display:flex;align-items:center;gap:10px;color:var(--ink-3);font-size:12.5px;flex-wrap:wrap}
+.topo-meta .sep{width:3px;height:3px;border-radius:50%;background:var(--line-2)}
+.btn-icone{border:1px solid var(--line);background:var(--surface);border-radius:9px;height:32px;min-width:32px;padding:0 9px;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink-2);box-shadow:var(--shadow)}
+.btn-icone:hover{border-color:var(--line-2);color:var(--ink)}
+.btn-icone svg{width:16px;height:16px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 18px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:3px 10px;font-size:12.5px;color:var(--ink-2);white-space:nowrap}
+.chip b{color:var(--ink);font-weight:600}
+.chip .pt{width:7px;height:7px;border-radius:50%}
+
+/* ---------- KPIs ---------- */
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:13px 15px 12px;text-align:left;box-shadow:var(--shadow);position:relative;transition:border-color .15s,transform .15s}
+.kpi:hover{border-color:var(--line-2);transform:translateY(-1px)}
+.kpi .rot{font-size:12px;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+.kpi .val{font-size:26px;font-weight:650;letter-spacing:-.02em;margin:2px 0 1px;line-height:1.15}
+.kpi .dica{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kpi.alerta .val{color:var(--crit)}
+.kpi.alerta::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--crit)}
+.kpi .seta{position:absolute;right:12px;top:12px;color:var(--ink-3);opacity:0;transition:opacity .15s}
+.kpi:hover .seta{opacity:1}
+
+/* ---------- palco: mapa + lateral ---------- */
+.palco{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;align-items:stretch}
+.mapa-wrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.mapa-barra{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 10px 10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.lentes{display:flex;gap:2px;background:var(--surface-2);border-radius:10px;padding:3px}
+.lente{border:0;background:transparent;border-radius:8px;padding:6px 12px;display:inline-flex;align-items:center;gap:7px;color:var(--ink-2);font-weight:550;font-size:13px;white-space:nowrap}
+.lente svg{width:15px;height:15px;opacity:.85}
+.lente:hover{color:var(--ink)}
+.lente[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.lente .qt{font-size:11px;font-weight:600;background:var(--surface-3);color:var(--ink-2);border-radius:999px;padding:0 6px;min-width:18px;text-align:center}
+.lente .qt.crit{background:var(--crit-2);color:var(--crit)}
+.ferramentas{display:flex;gap:8px;align-items:center}
+.busca{position:relative}
+.busca input{height:32px;width:220px;border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:0 30px 0 32px;outline:none}
+.busca input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-2)}
+.busca .lupa{position:absolute;left:10px;top:8px;width:16px;height:16px;color:var(--ink-3)}
+.busca kbd{position:absolute;right:8px;top:7px;font:11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--ink-3);background:var(--surface-2)}
+.busca ul{position:absolute;top:36px;right:0;width:300px;list-style:none;margin:0;padding:5px;background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow-2);z-index:20;display:none}
+.busca ul.aberta{display:block}
+.busca li{padding:7px 9px;border-radius:7px;cursor:pointer;display:flex;gap:9px;align-items:center}
+.busca li[aria-selected=true],.busca li:hover{background:var(--surface-2)}
+.busca li small{color:var(--ink-3);margin-left:auto;font-size:11.5px}
+.zoom{display:flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;box-shadow:var(--shadow)}
+.zoom button{border:0;background:var(--surface);height:30px;min-width:30px;padding:0 9px;color:var(--ink-2)}
+.zoom button+button{border-left:1px solid var(--line)}
+.zoom button:hover{background:var(--surface-2);color:var(--ink)}
+.btn-icone[aria-pressed=false]{color:var(--ink-3)}
+
+.mapa{position:relative;flex:1;height:clamp(460px,calc(100vh - 290px),820px);background:var(--surface);cursor:grab;touch-action:none}
+.mapa.arrastando{cursor:grabbing}
+#svg{width:100%;height:100%;display:block;user-select:none}
+.legenda{position:absolute;left:12px;bottom:12px;background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(6px);border:1px solid var(--line);border-radius:10px;padding:8px 11px;font-size:12px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:6px 14px;max-width:calc(100% - 24px);pointer-events:none}
+.legenda span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.legenda i{display:inline-block;width:10px;height:10px;border-radius:3px}
+.legenda i.linha{width:18px;height:0;border-top:2px solid var(--ink-3);border-radius:0}
+.legenda i.linha.trac{border-top-style:dashed}
+.dica-mapa{position:absolute;right:12px;bottom:12px;font-size:11.5px;color:var(--ink-3);pointer-events:none}
+
+/* nós do mapa (SVG) */
+.banda-rot{font-size:10.5px;font-weight:650;letter-spacing:.08em;text-transform:uppercase;fill:var(--ink-3)}
+.banda-desc{font-size:11px;fill:var(--ink-3);opacity:.85}
+.no{cursor:pointer;transition:opacity .2s}
+.no .fundo{fill:var(--surface);stroke:var(--line-2);stroke-width:1;transition:stroke .15s,fill .15s}
+.no .sombra{fill:#101828;opacity:.06}
+[data-tema=escuro] .no .sombra{fill:#000;opacity:.35}
+.no:hover .fundo,.no:focus-visible .fundo{stroke:var(--ink-3)}
+.no:focus{outline:none}
+.no .nome{font-size:13px;font-weight:600;fill:var(--ink)}
+.no .sub{font-size:11.5px;fill:var(--ink-3)}
+.no.ext .fundo{stroke-dasharray:4 3}
+.no.sel .fundo{stroke:var(--accent);stroke-width:2}
+.no .anel{fill:none;stroke:var(--accent);stroke-width:2;opacity:0}
+.no.sel .anel{opacity:.25}
+.no.sev-alta .fundo{fill:var(--crit-2);stroke:var(--crit)}
+.no.sev-media .fundo{fill:var(--warn-2);stroke:var(--warn)}
+.no.sev-baixa .fundo{stroke:var(--ink-3)}
+.no.novo .fundo{stroke:var(--ok);stroke-dasharray:5 3;stroke-width:1.6;fill:var(--ok-2)}
+.no.altera .fundo{stroke:var(--warn);stroke-width:1.6}
+.no.remove{opacity:.55}
+.no.remove .fundo{stroke:var(--crit);stroke-dasharray:3 3}
+.no.remove .nome{text-decoration:line-through}
+.no.entra{animation:entra .5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes entra{from{opacity:0;transform:var(--t) scale(.9)}to{opacity:1}}
+.no.spof .moldura{fill:none;stroke:var(--crit);stroke-width:1.4;stroke-dasharray:2 3}
+.tag{font-size:9.5px;font-weight:700;letter-spacing:.06em}
+.pulso{fill:none;stroke:var(--crit);stroke-width:2;opacity:0;transform-box:fill-box;transform-origin:center;animation:pulso 2s ease-out infinite}
+@keyframes pulso{0%{opacity:.7;transform:scale(1)}100%{opacity:0;transform:scale(2.6)}}
+
+.ar{fill:none;stroke:var(--line-2);stroke-linecap:round;transition:opacity .2s,stroke .2s}
+.ar.assinc{stroke-dasharray:5 4}
+.ar.hi{stroke:var(--accent)}
+.ar.garg{stroke:var(--crit)}
+.ar.nova{stroke:var(--ok);stroke-dasharray:6 4}
+.ar.sai{stroke:var(--crit);stroke-dasharray:3 4;opacity:.5}
+.ar-toque{fill:none;stroke:transparent;stroke-width:14;cursor:help}
+.part{transition:opacity .2s}
+.part circle{fill:var(--ink-3)}
+.part.hi circle{fill:var(--accent)}
+.part.garg circle{fill:var(--crit)}
+.part.nova circle{fill:var(--ok)}
+svg.focando .no:not(.hi){opacity:.28}
+svg.focando .ar:not(.hi){opacity:.12}
+svg.focando .part:not(.hi){opacity:0}
+svg.modo-fluxo .no:not(.no-fluxo){opacity:.22}
+svg.modo-fluxo .no.no-fluxo:not(.ativo){opacity:.75}
+svg.modo-fluxo .ar{opacity:.1}
+svg.modo-fluxo .part{opacity:0}
+.trilha{fill:none;stroke:var(--accent);stroke-width:2;opacity:.35;stroke-linecap:round}
+.trilha.atual{opacity:1;stroke-width:2.6;stroke-dasharray:7 5;animation:corre 1s linear infinite}
+@keyframes corre{to{stroke-dashoffset:-24}}
+.token{fill:var(--accent)}
+.token-halo{fill:var(--accent);opacity:.22}
+.no.ativo .fundo{stroke:var(--accent);stroke-width:2;fill:var(--accent-2)}
+.rot-ar{font-size:11px;fill:var(--ink-2)}
+.rot-ar-fundo{fill:var(--surface);stroke:var(--line);rx:6}
+
+/* ---------- lateral ---------- */
+.lateral{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);min-width:0;position:relative;overflow:hidden}
+.lat-in{position:absolute;inset:0;display:flex;flex-direction:column}
+.lat-cab{padding:14px 16px 10px;border-bottom:1px solid var(--line)}
+.lat-cab h2{font-size:15px;margin:0;font-weight:650}
+.lat-cab p{margin:3px 0 0;color:var(--ink-3);font-size:12.5px}
+.lat-corpo{padding:12px 16px 18px;overflow:auto;flex:1}
+.lat-corpo h3{font-size:11px;letter-spacing:.07em;text-transform:uppercase;color:var(--ink-3);margin:18px 0 8px;font-weight:650}
+.lat-corpo h3:first-child{margin-top:4px}
+.voltar{border:0;background:none;color:var(--ink-3);padding:0;margin-bottom:8px;display:inline-flex;gap:4px;align-items:center;font-size:12.5px}
+.voltar:hover{color:var(--accent)}
+.passos{list-style:none;margin:0;padding:0;counter-reset:p}
+.passos li{position:relative;padding:0 0 12px 32px;color:var(--ink-2)}
+.passos li::before{counter-increment:p;content:counter(p);position:absolute;left:0;top:0;width:22px;height:22px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);font-size:11.5px;font-weight:650;display:grid;place-items:center;color:var(--ink)}
+.passos li:not(:last-child)::after{content:"";position:absolute;left:11px;top:24px;bottom:2px;width:1px;background:var(--line)}
+.camadas-lista{display:flex;flex-direction:column;gap:2px}
+.cam-item{display:flex;gap:10px;align-items:flex-start;padding:7px 8px;border-radius:8px;margin:0 -8px}
+.cam-item:hover{background:var(--surface-2)}
+.cam-item i{width:10px;height:10px;border-radius:3px;margin-top:5px;flex:none}
+.cam-item b{font-weight:600}
+.cam-item small{display:block;color:var(--ink-3);font-size:12px}
+.cam-item .qt{margin-left:auto;color:var(--ink-3);font-size:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:11px 12px;background:var(--surface);transition:border-color .15s,box-shadow .15s}
+.card+.card{margin-top:8px}
+.card.clicavel{cursor:pointer}
+.card.clicavel:hover{border-color:var(--line-2);box-shadow:var(--shadow)}
+.card.aberto{border-color:var(--line-2);box-shadow:var(--shadow)}
+.card h4{margin:0;font-size:13.5px;font-weight:600;line-height:1.35}
+.card p{margin:4px 0 0;color:var(--ink-2);font-size:13px}
+.card .linha-topo{display:flex;align-items:center;gap:8px;margin-bottom:5px}
+.pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:650;border-radius:999px;padding:1px 8px;letter-spacing:.02em;white-space:nowrap}
+.pill.alta{background:var(--crit-2);color:var(--crit)}
+.pill.media{background:var(--warn-2);color:var(--warn)}
+.pill.baixa{background:var(--surface-3);color:var(--ink-2)}
+.pill.ok{background:var(--ok-2);color:var(--ok)}
+.pill.neutra{background:var(--surface-3);color:var(--ink-2)}
+.pill.azul{background:var(--accent-2);color:var(--accent)}
+.campo{margin-top:9px}
+.campo dt{font-size:11.5px;color:var(--ink-3);font-weight:600;margin-bottom:2px}
+.campo dd{margin:0;color:var(--ink-2);font-size:13px}
+code,.mono{font-family:var(--mono);font-size:12px}
+.ev{display:inline-block;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:1px 6px;margin:2px 4px 0 0;font-family:var(--mono);font-size:11.5px;color:var(--ink-2)}
+.chip-comp{display:inline-flex;align-items:center;gap:5px;border:1px solid var(--line);border-radius:6px;padding:1px 7px;margin:3px 4px 0 0;font-size:12px;color:var(--ink-2);background:var(--surface);cursor:pointer}
+.chip-comp:hover{border-color:var(--accent);color:var(--accent)}
+.chip-comp i{width:7px;height:7px;border-radius:2px}
+.chip-comp.novo{border-color:var(--ok);color:var(--ok)}
+.chip-comp.sai{border-color:var(--crit);color:var(--crit);text-decoration:line-through}
+.chip-comp.muda{border-color:var(--warn);color:var(--warn)}
+.resumo-sev{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.vazio{border:1px dashed var(--line-2);border-radius:10px;padding:16px;color:var(--ink-3);font-size:13px;text-align:center}
+.vazio code{color:var(--ink-2)}
+.destaque{display:flex;gap:10px;align-items:flex-start;border:1px solid var(--crit-2);background:color-mix(in srgb,var(--crit-2) 55%,var(--surface));border-radius:10px;padding:10px 12px;cursor:pointer}
+.destaque svg{width:18px;height:18px;color:var(--crit);flex:none;margin-top:1px}
+.destaque b{display:block;font-size:13px}
+.destaque span{font-size:12.5px;color:var(--ink-2)}
+.mudou{font-size:13px;color:var(--ink-2)}
+.mudou div{margin:3px 0}
+.seg{display:inline-flex;background:var(--surface-2);border-radius:9px;padding:3px;gap:2px}
+.seg button{border:0;background:transparent;border-radius:7px;padding:4px 11px;font-size:12.5px;color:var(--ink-2);font-weight:550}
+.seg button[aria-pressed=true]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.player{display:flex;align-items:center;gap:6px;margin:10px 0 4px}
+.player button{border:1px solid var(--line);background:var(--surface);border-radius:8px;width:34px;height:32px;display:grid;place-items:center;color:var(--ink-2)}
+.player button:hover{color:var(--ink);border-color:var(--line-2)}
+.player button.play{background:var(--accent);border-color:var(--accent);color:#fff;width:40px}
+.player button svg{width:15px;height:15px}
+.player .prog{margin-left:auto;font-size:12px;color:var(--ink-3)}
+.barra-prog{height:3px;background:var(--surface-3);border-radius:3px;overflow:hidden;margin-bottom:10px}
+.barra-prog i{display:block;height:100%;background:var(--accent);transition:width .3s}
+.etapas{list-style:none;margin:0;padding:0}
+.etapas li{display:flex;gap:10px;padding:8px;margin:0 -8px;border-radius:8px;cursor:pointer;color:var(--ink-2)}
+.etapas li:hover{background:var(--surface-2)}
+.etapas li.feito{color:var(--ink-2)}
+.etapas li.atual{background:var(--accent-2);color:var(--ink)}
+.etapas li .n{width:22px;height:22px;border-radius:50%;border:1px solid var(--line-2);display:grid;place-items:center;font-size:11.5px;font-weight:650;flex:none;background:var(--surface)}
+.etapas li.feito .n{background:var(--surface-3);border-color:var(--surface-3)}
+.etapas li.atual .n{background:var(--accent);border-color:var(--accent);color:#fff}
+.etapas li .de-para{display:block;font-size:11.5px;color:var(--ink-3);margin-top:2px}
+.etapas li .t{margin-left:auto;font-size:11.5px;color:var(--ink-3);white-space:nowrap}
+.uso{display:flex;flex-direction:column;gap:12px}
+.uso-item{cursor:pointer}
+.uso-item .l1{display:flex;justify-content:space-between;gap:8px;font-size:13px}
+.uso-item .l1 b{font-weight:600}
+.uso-item .l2{font-size:12px;color:var(--ink-3);margin-top:3px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.medidor{height:7px;background:var(--surface-3);border-radius:4px;overflow:hidden;margin-top:5px}
+.medidor i{display:block;height:100%;border-radius:4px}
+.interruptor{position:relative;width:34px;height:20px;flex:none;border-radius:999px;border:0;background:var(--line-2);transition:background .15s;padding:0}
+.interruptor::after{content:"";position:absolute;left:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.interruptor[aria-checked=true]{background:var(--ok)}
+.interruptor[aria-checked=true]::after{transform:translateX(14px)}
+.det-cab{display:flex;gap:12px;align-items:center}
+.det-ico{width:40px;height:40px;border-radius:10px;display:grid;place-items:center;flex:none}
+.det-ico svg{width:22px;height:22px}
+.det-cab h2{font-size:16px;margin:0}
+.det-cab small{color:var(--ink-3);font-size:12.5px}
+.meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.meta-grid div{background:var(--surface-2);border-radius:8px;padding:7px 9px}
+.meta-grid small{display:block;font-size:11px;color:var(--ink-3)}
+.meta-grid b{font-size:13px;font-weight:600}
+.lista-simples{list-style:none;margin:0;padding:0}
+.lista-simples li{display:flex;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:13px;color:var(--ink-2);align-items:baseline}
+.lista-simples li:last-child{border-bottom:0}
+.lista-simples li .dir{margin-left:auto;color:var(--ink-3);font-size:12px;white-space:nowrap}
+.lista-simples li.clic{cursor:pointer}
+.lista-simples li.clic:hover{color:var(--accent)}
+.lista-simples .mono{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.marcadores{margin:0;padding-left:18px;color:var(--ink-2)}
+.marcadores li{margin:3px 0}
+
+/* ---------- estrutura ---------- */
+.estrutura{margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 18px 18px}
+.sec-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.sec-cab h2{font-size:16px;margin:0;font-weight:650}
+.sec-cab p{margin:3px 0 0;color:var(--ink-3);font-size:12.5px}
+.lingua{margin:14px 0 4px}
+.lingua .barra{display:flex;height:8px;border-radius:5px;overflow:hidden;gap:2px}
+.lingua .barra i{display:block;height:100%}
+.lingua .leg{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:7px;font-size:12px;color:var(--ink-2)}
+.lingua .leg span{display:inline-flex;gap:6px;align-items:center}
+.lingua .leg i{width:8px;height:8px;border-radius:50%}
+.lingua .leg small{color:var(--ink-3)}
+.est-grid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:18px;margin-top:12px}
+.migalhas{display:flex;gap:4px;align-items:center;font-size:12.5px;color:var(--ink-3);margin-bottom:8px;min-height:20px;flex-wrap:wrap}
+.migalhas button{border:0;background:none;padding:1px 4px;border-radius:5px;color:var(--accent)}
+.migalhas button:hover{background:var(--accent-2)}
+.migalhas span.atual{color:var(--ink);font-weight:600;padding:1px 4px}
+.treemap{position:relative;height:430px;border-radius:10px;overflow:hidden;background:var(--surface-2)}
+.tm-grupo{position:absolute;border-radius:6px;background:var(--surface);outline:1px solid var(--line);overflow:hidden}
+.tm-grupo>.tm-rot{position:absolute;left:0;right:0;top:0;height:22px;padding:3px 8px;font-size:11.5px;font-weight:650;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;background:var(--surface-2);border-bottom:1px solid var(--line)}
+.tm-grupo>.tm-rot:hover{color:var(--accent)}
+.tm-bloco{position:absolute;border-radius:4px;overflow:hidden;cursor:pointer;transition:filter .12s;border-left:3px solid var(--bl,var(--line-2))}
+.tm-bloco:hover{filter:brightness(.94)}
+[data-tema=escuro] .tm-bloco:hover{filter:brightness(1.2)}
+.tm-bloco span{display:block;padding:3px 6px;font-size:11.5px;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:550}
+.tm-bloco small{display:block;padding:0 6px;font-size:10.5px;color:var(--ink-2);white-space:nowrap}
+.tm-bloco.pasta span::after{content:" ›";color:var(--ink-3)}
+.hotspots h3{font-size:13.5px;margin:0;font-weight:650}
+.hotspots .sub{margin:3px 0 10px;color:var(--ink-3);font-size:12.5px}
+.hot{list-style:none;margin:0;padding:0}
+.hot li{padding:8px 8px;margin:0 -8px;border-radius:8px;cursor:pointer}
+.hot li:hover{background:var(--surface-2)}
+.hot .cam{font-family:var(--mono);font-size:12px;color:var(--ink);display:flex;gap:8px;align-items:baseline}
+.hot .cam span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left;min-width:0}
+.hot .cam b{font-family:var(--font);font-size:11.5px;color:var(--ink-3);font-weight:650;width:16px;flex:none}
+.hot .info{display:flex;gap:10px;align-items:center;margin:4px 0 0 24px;font-size:11.5px;color:var(--ink-3)}
+.hot .mini{flex:1;height:4px;border-radius:3px;background:var(--surface-3);overflow:hidden;max-width:110px}
+.hot .mini i{display:block;height:100%;background:var(--warn)}
+footer{margin-top:16px;color:var(--ink-3);font-size:12px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.tip{position:fixed;z-index:50;pointer-events:none;background:var(--ink);color:var(--bg);padding:7px 10px;border-radius:8px;font-size:12px;max-width:320px;box-shadow:var(--shadow-2);opacity:0;transition:opacity .12s}
+.tip.on{opacity:1}
+.tip b{font-weight:650}
+.tip small{opacity:.75;display:block}
+
+@media (max-width:1180px){
+  .palco{grid-template-columns:1fr}
+  .lat-in{position:static;max-height:75vh}
+  .kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .est-grid{grid-template-columns:1fr}
+}
+@media (max-width:640px){
+  #app{padding:14px 12px 28px}
+  .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lente .rot-l{display:none}
+  .ferramentas{width:100%}
+  .busca{flex:1}
+  .busca input{width:100%}
+  .mapa{height:auto}
+  #svg{height:400px}
+  .legenda{position:static;margin:0 10px 10px;max-width:none;backdrop-filter:none}
+  .dica-mapa{display:none}
+  .treemap{height:340px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{.mapa-barra .ferramentas,.dica-mapa{display:none}.lateral{height:auto}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="topo">
+    <div class="topo-id">
+      <div class="marca" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/><path d="M6.5 10v2h11v-2M12 12v2"/></svg></div>
+      <div><h1 id="t-nome"></h1><p class="frase" id="t-frase"></p></div>
+    </div>
+    <div class="topo-meta" id="t-meta"></div>
+  </header>
+  <div class="chips" id="t-stack"></div>
+  <section class="kpis" id="kpis" aria-label="Resumo"></section>
+
+  <section class="palco">
+    <div class="mapa-wrap">
+      <div class="mapa-barra">
+        <div class="lentes" role="tablist" id="lentes" aria-label="Lentes do mapa"></div>
+        <div class="ferramentas">
+          <div class="busca">
+            <svg class="lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+            <input id="busca" type="search" placeholder="Buscar componente" autocomplete="off" aria-label="Buscar componente">
+            <kbd>/</kbd>
+            <ul id="busca-res" role="listbox"></ul>
+          </div>
+          <button class="btn-icone" id="b-anim" aria-pressed="true" title="Pausar/retomar animação do tráfego"></button>
+          <div class="zoom"><button id="z-menos" title="Afastar" aria-label="Afastar">−</button><button id="z-ajustar" title="Enquadrar tudo">Ajustar</button><button id="z-mais" title="Aproximar" aria-label="Aproximar">+</button></div>
+        </div>
+      </div>
+      <div class="mapa" id="mapa">
+        <svg id="svg" role="img" aria-label="Mapa da arquitetura"></svg>
+        <div class="legenda" id="legenda"></div>
+        <div class="dica-mapa">Arraste para mover · Ctrl + roda para zoom</div>
+      </div>
+    </div>
+    <aside class="lateral" id="lateral" aria-live="polite"></aside>
+  </section>
+
+  <section class="estrutura" id="estrutura">
+    <div class="sec-cab">
+      <div><h2>Estrutura do código</h2><p id="est-sub"></p></div>
+      <div class="seg" id="tm-modo" role="group" aria-label="Cor dos blocos"></div>
+    </div>
+    <div class="lingua" id="lingua"></div>
+    <div class="est-grid">
+      <div><nav class="migalhas" id="migalhas" aria-label="Pasta atual"></nav><div class="treemap" id="treemap"></div></div>
+      <div class="hotspots"><h3>Arquivos que pedem atenção</h3><p class="sub" id="hot-sub"></p><ol class="hot" id="hot"></ol></div>
+    </div>
+  </section>
+  <footer id="rodape"></footer>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+
+<script id="dados" type="application/json">{"arquitetura":{"gerado_em":"2026-12-08","projeto":{"nome":"Pedidos por e-mail","descricao":"Lê a caixa de e-mail em que os clientes de uma transportadora pedem coleta, monta a programação de carga com os códigos do ERP e deixa o operador conferir antes de gravar. Telas irmãs: Veículos, Encaixe e Mapa da frota.","stack":["Python","Flask + Waitress (8 threads)","JavaScript sem framework + Leaflet","SQLite","pyodbc + SQL Server (ERP)","Gmail API (só leitura)","Gemini no Vertex AI (API)","OSRM","pytest + GitHub Actions"],"portas":[{"porta":8000,"uso":"padrão de PORTA, bind em 0.0.0.0 (rede local)"}],"entrypoints":[{"arquivo":"app.py","uso":"servidor + thread de captura do Gmail"},{"arquivo":"demo.py","uso":"modo demonstração com SQLite temporário e dados fictícios"},{"arquivo":"usuarios.py","uso":"CLI do cadastro de operadores"},{"arquivo":"ferramentas/consulta_db.py","uso":"consulta só leitura ao ERP"}]},"resumo":{"frase":"Sistema web que lê os e-mails de pedido de coleta, extrai as cargas (extrator de layout fixo ou API do Gemini), traduz o texto do cliente para os códigos do ERP e grava a programação só depois da conferência do operador.","como_funciona":["Uma thread consulta a caixa pela Gmail API a cada 180 s; só passa remetente cadastrado e aprovado em SPF/DKIM. O operador também pode enviar .eml, PDF ou planilha pela tela.","Até 3 threads de leitura extraem as cargas: extrator determinístico para layout conhecido; o resto vai à API do Gemini, com saída presa a um schema e o e-mail marcado como dado.","O de-para resolve cada campo pelo que o operador já confirmou, pelo CNPJ e pelo histórico de 18 meses do cliente no ERP; cada valor leva origem e confiança, e a proposta fica no SQLite.","Na conferência, o operador revisa os campos e clica em Cadastrar: PC, itens e, com placa, a PV entram numa transação no ERP (numeração MAX+1 sob UPDLOCK). Com MODO_SIMULACAO=1, só mostra o que seria gravado.","Com o aviso marcado, uma trigger do ERP põe a PV na fila do bot de WhatsApp; Veículos, Encaixe e Mapa leem o ERP com cache compartilhado."]},"camadas":[{"id":"usuarios","nome":"Quem usa e opera","descricao":"clientes, operadores, TV e ferramentas"},{"id":"entrada","nome":"Entrada","descricao":"telas no navegador e o app Flask"},{"id":"app","nome":"Regras de negócio","descricao":"extração, de-para, gravação, frota e mapa"},{"id":"servicos","nome":"Segundo plano e cache"},{"id":"dados","nome":"Dados e sistemas externos"}],"componentes":[{"id":"clientes","nome":"Clientes","camada":"usuarios","tipo":"equipe","tecnologia":"e-mail: texto, tabela, PDF, planilha","resumo":"Pedem coleta por e-mail, cada um num formato; às vezes várias ordens de transporte na mesma mensagem.","externo":true},{"id":"operador","nome":"Operador","camada":"usuarios","tipo":"pessoa","tecnologia":"Operacional · login por usuário","resumo":"Confere a proposta campo a campo, cadastra no ERP, escolhe veículo no Encaixe e acompanha a frota no Mapa."},{"id":"tv-mapa","nome":"TV do mapa","camada":"usuarios","tipo":"tela","tecnologia":"/mapa com MAPA_TV_TOKEN","resumo":"Mapa da frota em tela fixa, sem login de usuário: gira painéis a cada 20 s e recarrega às 04h."},{"id":"ferramentas","nome":"CLI e demonstração","camada":"usuarios","tipo":"config","tecnologia":"usuarios.py · consulta_db.py · demo.py","resumo":"Cadastro de operadores pela linha de comando, consulta só leitura ao ERP (SELECT/WITH, ROLLBACK, timeout 60 s) e modo demonstração com SQLite temporário, Gmail/IA desligados e ERP simulado.","arquivos":["usuarios.py","ferramentas/","demo.py","iniciar.bat"]},{"id":"testes","nome":"Testes (pytest + CI)","camada":"usuarios","tipo":"modulo","tecnologia":"pytest · GitHub Actions (Windows)","resumo":"Extratores, filtros de conversa, fluxo de entrada até a gravação com conexão falsa, Veículos/PV, Encaixe, mapa e cache, ordem de coleta, tela, usuários e demo; sem ERP, Gmail ou IA reais.","arquivos":["tests/"]},{"id":"telas","nome":"Telas no navegador","camada":"entrada","tipo":"navegador","tecnologia":"Jinja + JS sem framework + Leaflet","resumo":"Fila, conferência com o trecho do e-mail de cada campo, Veículos, Encaixe, Mapa e relatório do mapa. Atualizam por polling: fila 30 s, Veículos 30 s, Encaixe 60 s, frota 60 s.","arquivos":["templates/","static/app.js","static/app.css","static/mapa.js","static/mapa.css","static/vendor/"]},{"id":"app-flask","nome":"App Flask","camada":"entrada","tipo":"servidor","tecnologia":"Flask + Waitress :8000, 8 threads","resumo":"42 rotas: telas, API JSON, login com sessão e marca da senha, CSRF por cabeçalho, upload, cadastro, PV, mapa e /saude. Sobe a thread do Gmail no mesmo processo.","responsabilidades":["Trava: gravar num banco que não termina em _teste exige GRAVAR_EM_PRODUCAO=1","Reserva atômica da carga (pendente → gravando) antes de gravar","Sessões ativas só em memória (/_painel/sessoes, só da própria máquina)","Visão da conferência e da fila em funções puras (tela.py)"],"arquivos":["app.py","tela.py","sessoes_ativas.py"],"escala":{"carga":"operadores do Operacional e a TV, com polling de 30 a 60 s por aba aberta","limite":"8 threads do Waitress, um processo","fonte":{"carga":"estimado","limite":"codigo"}},"ponto_unico_falha":"um processo só: telas, captura do Gmail e leituras de IA param juntos"},{"id":"processador","nome":"Processador","camada":"app","tipo":"modulo","tecnologia":"threads · LEITURAS_SIMULTANEAS=3","resumo":"Recebe a mensagem (Gmail ou upload), filtra remetente, SPF/DKIM e assunto, salva como nova e dispara a leitura numa thread; separa e agrupa cargas, monta as propostas e trata respostas na mesma conversa.","arquivos":["processamento.py","entrada.py"]},{"id":"extratores","nome":"Extratores fixos","camada":"app","tipo":"modulo","tecnologia":"texto, PDF SAP, planilha","resumo":"Um extrator determinístico por layout conhecido; o primeiro que reconhece a mensagem fica com ela, senão vai para a IA.","arquivos":["extratores/__init__.py","extratores/alfa_ot.py","extratores/beta_sap.py","extratores/delta_xlsx.py","extratores/modelo.py"]},{"id":"extrator-ia","nome":"Extrator com IA","camada":"app","tipo":"ia","tecnologia":"google-genai · schema fixo","resumo":"Chama a API do Gemini para e-mail sem layout fixo; o modelo só preenche um schema e o texto do e-mail vai marcado como dado. Cache LRU de 200 respostas e uma linha de log por chamada.","arquivos":["extratores/ia_livre.py","ia_extracao.py"],"escala":{"carga":"~40 e-mails por dia útil (pico de 66); leitura típica de 4,6 s","limite":"3 leituras simultâneas; timeout de 120 s com até 4 tentativas","fonte":{"carga":"medido","limite":"codigo"}}},{"id":"depara","nome":"De-para","camada":"app","tipo":"modulo","tecnologia":"Resolvedor · só SELECT","resumo":"Traduz tomador, remetente, destinatário, produto, linha, terminais e frota para códigos do ERP: confirmado antes > CNPJ > histórico de 18 meses do cliente > cadastro geral. Cada campo sai com valor, origem, confiança e candidatos.","arquivos":["depara.py"]},{"id":"programacao","nome":"Gravação no ERP","camada":"app","tipo":"modulo","tecnologia":"transação PC + itens + PV","resumo":"Monta a proposta e grava PC, itens e (com placa) PV numa transação, com numeração MAX+1 sob UPDLOCK/HOLDLOCK e nova tentativa se a chave colidir; duplicidade conferida depois da trava. Gera o PDF da ordem de coleta e marca o aviso de WhatsApp.","arquivos":["programacao.py","ordem_coleta.py"]},{"id":"frota","nome":"Veículos e Encaixe","camada":"app","tipo":"modulo","tecnologia":"ranking 0–100","resumo":"Confere placa, motorista e situação das PCs/PVs; o Encaixe dá nota de 0 a 100 a cada veículo candidato a uma carga, com frota, PVs, histórico e janelas de horário de 180 dias de CT-e.","arquivos":["veiculo.py","sugestao.py"]},{"id":"mapa","nome":"Mapa da frota","camada":"app","tipo":"mapa","tecnologia":"posições, cercas, OSRM","resumo":"Status da viagem pela última posição do rastreador, rastro, cercas e rota por estrada; relatório do mapa lido da auditoria local.","arquivos":["mapa.py","relatorio_mapa.py"]},{"id":"config","nome":"Configuração","camada":"app","tipo":"config","tecnologia":"processo > .env > arquivo comum","resumo":"Chaves do ERP, Gmail, Gemini, mapa e modos (simulação, trava de produção); remetentes.json define clientes, domínios, filtros de assunto e regras de tipo de operação.","arquivos":["configuracao.py","remetentes.json",".env.example"]},{"id":"captura-gmail","nome":"Captura do Gmail","camada":"servicos","tipo":"job","tecnologia":"thread · GMAIL_INTERVALO_S=180","resumo":"Lista até 500 ids do filtro (padrão: caixa de entrada, últimos 3 dias), baixa só os ainda não marcados e entrega ao Processador. Erro numa leitura vai para gmail:ultimo_erro e o próximo ciclo tenta de novo.","arquivos":["captura_gmail.py"],"escala":{"carga":"um ciclo a cada 180 s; até 500 ids conferidos por ciclo","limite":"um messages.get por e-mail novo; e-mail com defeito é pulado e marcado como erro","fonte":"codigo"}},{"id":"caches","nome":"Caches em memória","camada":"servicos","tipo":"cache","tecnologia":"Memoria + CacheCurto","resumo":"Compartilhados entre usuários: frota e PVs 120 s, histórico 1 h, janelas 12 h, cercas 1 h, coletas 90 s, rastro 60 s, rotas 30 min. Vencido, devolve o valor antigo e relê em segundo plano; invalidado a cada gravação.","arquivos":["sugestao.py","mapa.py","app.py"]},{"id":"sqlite","nome":"SQLite local","camada":"dados","tipo":"banco","tecnologia":"prog_carga.db · RLock global","resumo":"Mensagens, anexos, cargas e propostas, de-para aprendido, usuários, auditoria e estado da captura. Uma conexão por operação, serializada por um RLock do processo.","arquivos":["armazenamento.py"]},{"id":"erp","nome":"SQL Server do ERP","camada":"dados","tipo":"banco","tecnologia":"pyodbc · login com permissão mínima","resumo":"Leitura de cadastros, histórico, frota, rastreador e CT-e; INSERT de PC, itens e PV e UPDATE de placa/aviso. O script de permissões lista exatamente o que o login pode tocar.","arquivos":["sql/permissoes.sql"],"externo":true},{"id":"gmail","nome":"Gmail API","camada":"dados","tipo":"email","tecnologia":"service account · gmail.readonly","resumo":"Caixa dedicada aos pedidos; o sistema só lê.","externo":true},{"id":"gemini","nome":"Gemini (Vertex AI)","camada":"dados","tipo":"ia","tecnologia":"API de IA generativa","resumo":"API chamada pelo extrator com IA para transformar texto livre num pedido estruturado.","externo":true},{"id":"mapas-publicos","nome":"OSRM + mapa base","camada":"dados","tipo":"mapa","tecnologia":"rota por estrada + fundo de mapa","resumo":"OSRM público para a rota (até 2 consultas simultâneas, 3 s; falhou = linha reta por 1 min). Fundo de mapa carregado direto pelo navegador.","externo":true},{"id":"bot-wpp","nome":"Bot de WhatsApp","camada":"dados","tipo":"mensagem","tecnologia":"outro sistema","resumo":"Avisa o motorista da PV; acionado por uma trigger do ERP quando o aviso é marcado.","externo":true},{"id":"fila-reprocessar","nome":"Reprocesso em fila","camada":"servicos","tipo":"fila","tecnologia":"Processador._disparar","resumo":"Reprocessar e Remontar viram tarefas do Processador; a tela acompanha pelo mesmo vigia que já usa na leitura nova.","arquivos":["processamento.py"],"mudanca":"m-reprocessar-assincrono"},{"id":"osrm-proprio","nome":"OSRM próprio","camada":"dados","tipo":"mapa","tecnologia":"OSRM_URL apontando para instância interna","resumo":"Instância própria do OSRM com o recorte do país; sem limite de uso do servidor público.","externo":true,"mudanca":"m-osrm-proprio"}],"conexoes":[{"de":"clientes","para":"gmail","rotulo":"e-mail com o pedido","protocolo":"SMTP","sincrono":false,"volume":2},{"de":"operador","para":"telas","rotulo":"confere, cadastra, encaixa","sincrono":true,"volume":2},{"de":"telas","para":"app-flask","rotulo":"páginas + fetch /api/* (polling 30–60 s)","protocolo":"HTTP","sincrono":true,"volume":3},{"de":"tv-mapa","para":"app-flask","rotulo":"/mapa com token, frota a cada 60 s","protocolo":"HTTP","sincrono":true,"volume":2},{"de":"tv-mapa","para":"mapas-publicos","rotulo":"fundo de mapa","protocolo":"HTTPS","sincrono":true,"volume":1},{"de":"telas","para":"mapas-publicos","rotulo":"fundo de mapa","protocolo":"HTTPS","sincrono":true,"volume":1},{"de":"ferramentas","para":"sqlite","rotulo":"cadastro de operadores","sincrono":true,"volume":1},{"de":"ferramentas","para":"erp","rotulo":"consulta só leitura","protocolo":"ODBC","sincrono":true,"volume":1},{"de":"testes","para":"app-flask","rotulo":"pytest com conexões falsas","sincrono":true,"volume":1},{"de":"config","para":"app-flask","rotulo":"chaves, modos, remetentes","sincrono":true,"volume":1},{"de":"app-flask","para":"sqlite","rotulo":"fila, conferência, login, auditoria","protocolo":"SQLite","sincrono":true,"volume":3},{"de":"app-flask","para":"processador","rotulo":"upload, reprocessar, remontar","sincrono":true,"volume":1},{"de":"app-flask","para":"programacao","rotulo":"cadastrar, gerar PV, WhatsApp","sincrono":true,"volume":1},{"de":"app-flask","para":"frota","rotulo":"Veículos e Encaixe","sincrono":true,"volume":2},{"de":"app-flask","para":"mapa","rotulo":"/api/mapa/*","sincrono":true,"volume":2},{"de":"app-flask","para":"caches","rotulo":"leituras guardadas","sincrono":true,"volume":2},{"de":"app-flask","para":"erp","rotulo":"buscas da tela, conferência de placa","protocolo":"ODBC","sincrono":true,"volume":2},{"de":"captura-gmail","para":"gmail","rotulo":"messages.list / get (raw)","protocolo":"HTTPS","sincrono":true,"volume":2},{"de":"captura-gmail","para":"sqlite","rotulo":"estado gmail:<id>","protocolo":"SQLite","sincrono":true,"volume":2},{"de":"captura-gmail","para":"processador","rotulo":"receber(em_segundo_plano)","sincrono":false,"volume":2},{"de":"processador","para":"extratores","rotulo":"layout conhecido","sincrono":true,"volume":2},{"de":"extratores","para":"extrator-ia","rotulo":"texto livre (reserva)","sincrono":true,"volume":2},{"de":"extrator-ia","para":"gemini","rotulo":"generate_content com schema","protocolo":"HTTPS","sincrono":true,"volume":2},{"de":"processador","para":"depara","rotulo":"Resolvedor","sincrono":true,"volume":2},{"de":"processador","para":"programacao","rotulo":"montar a proposta","sincrono":true,"volume":2},{"de":"processador","para":"sqlite","rotulo":"mensagens e cargas","protocolo":"SQLite","sincrono":true,"volume":2},{"de":"depara","para":"erp","rotulo":"histórico de 18 meses, cadastros","protocolo":"ODBC","sincrono":true,"volume":2},{"de":"depara","para":"sqlite","rotulo":"de-para aprendido","protocolo":"SQLite","sincrono":true,"volume":1},{"de":"programacao","para":"erp","rotulo":"INSERT PC + itens + PV (transação)","protocolo":"ODBC","sincrono":true,"volume":1},{"de":"erp","para":"bot-wpp","rotulo":"trigger do AVISO_WPP","sincrono":false,"volume":1},{"de":"frota","para":"erp","rotulo":"frota, PVs, CT-e 180 dias","protocolo":"ODBC","sincrono":true,"volume":2},{"de":"frota","para":"caches","rotulo":"Memoria (relê vencido em 2º plano)","sincrono":true,"volume":2},{"de":"mapa","para":"erp","rotulo":"posições do rastreador, cercas","protocolo":"ODBC","sincrono":true,"volume":2},{"de":"mapa","para":"mapas-publicos","rotulo":"rota OSRM (2 vagas, 3 s)","protocolo":"HTTPS","sincrono":true,"volume":1},{"de":"mapa","para":"caches","rotulo":"CacheCurto","sincrono":true,"volume":2},{"de":"mapa","para":"sqlite","rotulo":"relatório lê a auditoria","protocolo":"SQLite","sincrono":true,"volume":1},{"de":"app-flask","para":"fila-reprocessar","rotulo":"agenda e responde","sincrono":false,"volume":1,"mudanca":"m-reprocessar-assincrono"},{"de":"fila-reprocessar","para":"processador","rotulo":"processar em thread","sincrono":true,"volume":1,"mudanca":"m-reprocessar-assincrono"},{"de":"mapa","para":"osrm-proprio","rotulo":"rota por estrada","protocolo":"HTTP","sincrono":true,"volume":1,"mudanca":"m-osrm-proprio"}],"fluxos":[{"id":"email-para-proposta","nome":"Do e-mail à proposta","gatilho":"Captura do Gmail, a cada 180 s","passos":[{"de":"clientes","para":"gmail","texto":"Cliente envia o pedido de coleta"},{"de":"captura-gmail","para":"gmail","texto":"Lista os ids do filtro e baixa os ainda não lidos","rotulo":"messages.list / get"},{"de":"captura-gmail","para":"processador","texto":"Entrega a mensagem e marca o id como lido"},{"em":"processador","texto":"Confere remetente cadastrado, SPF/DKIM e assunto; salva como nova e abre uma thread"},{"de":"processador","para":"extratores","texto":"Tenta o extrator do layout conhecido"},{"de":"extrator-ia","para":"gemini","texto":"Sem layout fixo, chama a API do Gemini com schema fixo","tempo":"~4,6 s típico"},{"de":"processador","para":"depara","texto":"Resolve cada campo para o código do ERP"},{"de":"depara","para":"erp","texto":"Consulta o histórico de 18 meses do cliente","rotulo":"SELECT"},{"de":"processador","para":"sqlite","texto":"Grava as cargas pendentes e a mensagem como pronta"}]},{"id":"conferir-cadastrar","nome":"Conferir e cadastrar no ERP","gatilho":"Operador abre um e-mail pronto na fila","passos":[{"de":"operador","para":"telas","texto":"Abre a conferência do e-mail"},{"de":"telas","para":"app-flask","texto":"Pede a página com as propostas","rotulo":"GET /mensagem/<id>"},{"de":"app-flask","para":"sqlite","texto":"Lê mensagem, anexos e propostas (sem ERP)"},{"de":"telas","para":"app-flask","texto":"Confirma os campos e clica em Cadastrar","rotulo":"POST /cadastrar"},{"de":"app-flask","para":"sqlite","texto":"Reserva a carga: pendente → gravando"},{"de":"app-flask","para":"programacao","texto":"Monta as linhas de PC, itens e PV"},{"de":"programacao","para":"erp","texto":"Numera sob UPDLOCK, confere duplicidade e grava tudo numa transação","rotulo":"INSERT"},{"de":"app-flask","para":"sqlite","texto":"Marca cadastrada, aprende o de-para e audita"},{"de":"erp","para":"bot-wpp","texto":"Com o aviso marcado, a trigger põe a PV na fila do bot"}],"observacao":"Com MODO_SIMULACAO=1 (padrão), o passo de gravação só audita e devolve as linhas que seriam gravadas."},{"id":"encaixe","nome":"Escolher veículo no Encaixe","gatilho":"Operador abre o Encaixe de uma carga sem placa","passos":[{"de":"telas","para":"app-flask","texto":"Pede as sugestões da carga","rotulo":"GET /api/carga/<id>/sugestoes"},{"de":"app-flask","para":"caches","texto":"Pega frota, PVs, histórico e janelas guardados"},{"de":"frota","para":"erp","texto":"Leitura vencida é refeita em segundo plano; só a primeira espera","rotulo":"SELECT"},{"em":"frota","texto":"Calcula a nota de 0 a 100 de cada veículo"},{"de":"telas","para":"app-flask","texto":"Operador usa a placa sugerida","rotulo":"POST /api/carga/<id>/veiculo"}]},{"id":"mapa-tv","nome":"Mapa da frota na TV","gatilho":"TV aberta em /mapa com token","passos":[{"de":"tv-mapa","para":"app-flask","texto":"Abre o mapa com o token da TV","rotulo":"GET /mapa"},{"de":"tv-mapa","para":"mapas-publicos","texto":"Carrega o fundo de mapa"},{"de":"tv-mapa","para":"app-flask","texto":"Relê a frota a cada 60 s e as coletas a cada 120 s","rotulo":"GET /api/mapa/frota"},{"de":"app-flask","para":"caches","texto":"Serve do cache compartilhado"},{"de":"mapa","para":"erp","texto":"Lê posições do rastreador e cercas quando vence","rotulo":"SELECT"},{"de":"mapa","para":"mapas-publicos","texto":"Pede a rota por estrada (cache de 30 min)","rotulo":"OSRM","tempo":"≤ 3 s"}]},{"id":"reprocessar","nome":"Reprocessar um e-mail","gatilho":"Operador clica em Reprocessar (troca de cliente ou leitura com erro)","passos":[{"de":"telas","para":"app-flask","texto":"Pede o reprocessamento","rotulo":"POST /api/mensagem/<id>/reprocessar"},{"de":"app-flask","para":"processador","texto":"Chama processar() dentro da requisição"},{"de":"extrator-ia","para":"gemini","texto":"Lê de novo pela API do Gemini","tempo":"até 120 s × 4 tentativas"},{"de":"depara","para":"erp","texto":"Resolve os campos no ERP"},{"de":"processador","para":"sqlite","texto":"Substitui as propostas; só então a tela recebe a resposta"}],"observacao":"Aqui a IA e o ERP ocupam uma das 8 threads do Waitress enquanto o operador espera."}],"gargalos":[{"id":"carga-presa-gravando","titulo":"Carga pode ficar presa em \"Gravando…\"","severidade":"media","componentes":["app-flask","sqlite","erp"],"sintoma":"A carga aparece como \"Gravando…\" para sempre e ninguém consegue cadastrá-la pela tela.","causa":"/cadastrar reserva a carga (pendente → gravando) e só depois abre a conexão com o ERP, fora do try; se a conexão falha, o finally que devolve a carga para pendente não roda. Na subida, nada recupera cargas em gravando.","impacto":"Falha rara (ERP fora do ar no clique), mas o pedido some da fila de pendentes sem aviso e só volta mexendo no SQLite.","evidencia":["app.py:879","app.py:881","app.py:883","app.py:909","app.py:911","armazenamento.py:434"],"sugestao":"Abrir a conexão dentro do try (ou liberar a reserva num except em volta dela) e, na subida, voltar para pendente as cargas em gravando sem código.","esforco":"P"},{"id":"reprocessar-sincrono","titulo":"Reprocessar e Remontar chamam IA e ERP dentro da requisição","severidade":"media","componentes":["app-flask","processador","extrator-ia"],"conexoes":[{"de":"app-flask","para":"processador"}],"sintoma":"O botão Reprocessar pode deixar a tela esperando enquanto a IA responde; Remontar percorre todas as pendentes no ERP.","causa":"reprocessar chama PROCESSADOR.processar de forma síncrona (Gemini com timeout de 120 s e até 4 tentativas, mais o ERP); remontar refaz o de-para de todas as cargas pendentes na mesma requisição.","impacto":"Cada clique segura uma das 8 threads do Waitress; vários ao mesmo tempo atrasam fila, Veículos e Mapa.","evidencia":["app.py:1796","app.py:1806","processamento.py:290","ia_extracao.py:62","ia_extracao.py:64","app.py:1932"],"sugestao":"Usar o _disparar do Processador (thread + semáforo) e deixar a tela acompanhar pelo vigia de 3 s que já existe para mensagens em leitura.","esforco":"P"},{"id":"thread-leitura-morre","titulo":"Leitura que falha fora do try deixa o e-mail em \"nova\"","severidade":"media","componentes":["processador","sqlite"],"sintoma":"E-mail fica como \"lendo\" na fila e a tela consulta a cada 3 s sem terminar.","causa":"Em processar, a leitura da mensagem do SQLite, o filtro de conversa e a gravação das cargas ficam fora do try; a thread (rodar) tem try/finally sem except. Exceção ali só aparece no log e a mensagem só é retomada quando o processo reinicia.","impacto":"Falha silenciosa: o pedido não chega ao operador até alguém notar ou reiniciar o serviço.","evidencia":["processamento.py:243","processamento.py:271","processamento.py:285","processamento.py:178","processamento.py:195","static/app.js:1317"],"sugestao":"Envolver o corpo inteiro de processar num try que grava status erro com o motivo (o mesmo caminho do except atual).","esforco":"P"},{"id":"sqlite-serializado","titulo":"Todo acesso ao SQLite passa por um RLock do processo","severidade":"media","componentes":["sqlite","app-flask","captura-gmail","processador"],"conexoes":[{"de":"app-flask","para":"sqlite"}],"sintoma":"Requisições esperam umas às outras quando a captura ou as leituras estão gravando.","causa":"Cada operação abre uma conexão nova dentro de um RLock único, sem WAL; login_obrigatorio lê o usuário no SQLite a cada requisição e a captura consulta o estado de até 500 ids por ciclo.","impacto":"Com 8 threads do Waitress, 3 de leitura e a captura, o banco local vira fila única; cresce com o número de abas abertas em polling.","evidencia":["armazenamento.py:80","armazenamento.py:94","armazenamento.py:95","app.py:174","captura_gmail.py:53"],"sugestao":"Ligar WAL e trocar o RLock por escrita serializada só onde precisa; guardar o cadastro do usuário na sessão por alguns segundos.","esforco":"M"},{"id":"erp-sem-timeout-consulta","titulo":"Consultas ao ERP sem timeout de execução","severidade":"media","componentes":["erp","frota","app-flask"],"conexoes":[{"de":"frota","para":"erp"}],"sintoma":"Primeira abertura do Encaixe depois de subir o serviço pode demorar o tempo que o ERP levar.","causa":"conectar_erp define só o timeout de login (10 s); as janelas de horário rodam PERCENTILE_CONT sobre 180 dias de CT-e, três vezes, e a primeira leitura da Memoria é feita com o usuário esperando.","impacto":"ERP lento prende threads do Waitress sem limite; cada requisição do Encaixe cria o próprio ThreadPoolExecutor.","evidencia":["app.py:139","sugestao.py:163","sugestao.py:179","sugestao.py:243","app.py:1191"],"sugestao":"Definir conn.timeout (como o gateway faz) e pré-carregar a Memoria na subida, em segundo plano.","esforco":"P"},{"id":"fila-relida","titulo":"Fila relê todas as propostas pendentes a cada 30 s por aba","severidade":"baixa","componentes":["telas","app-flask","sqlite"],"sintoma":"Atualização da fila fica mais pesada conforme acumulam cargas pendentes.","causa":"propostas_pendentes carrega e faz json.loads de todas as pendentes, sem filtro de período, e só depois o app filtra em Python; a fila faz 5 consultas por atualização.","impacto":"Hoje pequeno; multiplica pelo número de abas abertas.","evidencia":["armazenamento.py:408","app.py:386","app.py:382","static/app.js:581"],"sugestao":"Filtrar pelas mensagens do período no SQL e devolver só os campos usados na contagem.","esforco":"P"},{"id":"n-mais-1-procurar","titulo":"Procurar carga consulta o ERP por carga","severidade":"baixa","componentes":["app-flask","frota","erp"],"sintoma":"Busca de cargas para uma placa no mapa fica lenta com muitas cargas abertas.","causa":"_info_da_carga roda para cada carga aberta e cada uma faz até 3 SELECTs; mitigado por um cache de 10 min por carga.","impacto":"Custo proporcional ao número de cargas sem veículo no período.","evidencia":["app.py:1506","app.py:1426","app.py:1430"],"sugestao":"Ler coleta, ONU e cliente de todas as cargas numa consulta com IN, em lotes.","esforco":"M"}],"escala":{"resumo":"Volume de e-mail baixo (~40 por dia útil, pico de 66); a IA leva ~4,6 s por leitura e roda em 3 threads. O limite real são as 8 threads do Waitress frente a chamadas lentas (IA no Reprocessar, ERP sem timeout) e o SQLite serializado.","se_dobrar":["Dobrar os e-mails não pesa na leitura: 3 threads × ~4,6 s dão folga larga; o custo da API do Gemini cresce na mesma proporção.","Mais abas e TVs abertas multiplicam o polling da fila (30 s) e do mapa (60 s) sobre o mesmo RLock do SQLite: é o primeiro ponto a sentir.","Mais operadores cadastrando ao mesmo tempo disputam a numeração MAX+1 sob UPDLOCK no ERP; a nova tentativa cobre colisão, mas serializa as gravações.","Mais cargas abertas aumentam o N+1 do Procurar carga e o volume de propostas relidas a cada atualização da fila."]},"mudancas":[{"id":"m-reprocessar-assincrono","titulo":"Reprocessar e Remontar em segundo plano","status":"ideia","descricao":"As duas rotas só agendam o trabalho no Processador e respondem; a tela mostra \"lendo\" com o vigia existente.","altera":["app-flask","processador","telas"],"remove_conexoes":[{"de":"app-flask","para":"processador"}],"ganho":"Nenhuma thread do Waitress espera a IA; o semáforo de 3 leituras passa a valer também para o Reprocessar.","risco":"O resultado deixa de aparecer na mesma resposta; erros passam a ser vistos pelo status da mensagem.","esforco":"P"},{"id":"m-osrm-proprio","titulo":"OSRM próprio para as rotas do mapa","status":"ideia","descricao":"O código já registra o uso do OSRM público como decisão provisória, com cache e limite de 2 consultas; uma instância interna troca só a OSRM_URL.","altera":["mapa"],"remove_conexoes":[{"de":"mapa","para":"mapas-publicos"}],"ganho":"Rotas sem depender do servidor público nem do limite de 2 vagas e 3 s.","risco":"Mais um serviço para manter (atualização do recorte do mapa, memória do servidor).","esforco":"M"}]},"metricas":{"gerado_em":"2026-12-08T11:50:46","projeto":"pedidos-por-email","totais":{"arquivos":58,"linhas":17871,"por_linguagem":{"Python":10634,"JavaScript":4511,"CSS":1880,"HTML":797,"SQL":42,"Batch":7}},"git":{"commits":2,"commits_90d":2,"primeiro_commit":"2026-12-02","ultimo_commit":{"hash":"8ddf87b","data":"2026-12-07","mensagem":"Modo demonstração, telas e selo do CI"}},"arvore":{"nome":".","caminho":"","linhas":17871,"filhos":[{"nome":"static","caminho":"static","linhas":6391,"filhos":[{"nome":"app.js","caminho":"static/app.js","linhas":2278},{"nome":"mapa.js","caminho":"static/mapa.js","linhas":2227},{"nome":"app.css","caminho":"static/app.css","linhas":730},{"nome":"vendor","caminho":"static/vendor","linhas":611,"filhos":[{"nome":"leaflet","caminho":"static/vendor/leaflet","linhas":611,"filhos":[{"nome":"leaflet.css","caminho":"static/vendor/leaflet/leaflet.css","linhas":605},{"nome":"leaflet.js","caminho":"static/vendor/leaflet/leaflet.js","linhas":6}]}]},{"nome":"mapa.css","caminho":"static/mapa.css","linhas":545}]},{"nome":"tests","caminho":"tests","linhas":2761,"filhos":[{"nome":"test_veiculos.py","caminho":"tests/test_veiculos.py","linhas":504},{"nome":"test_terminais_volumes.py","caminho":"tests/test_terminais_volumes.py","linhas":297},{"nome":"test_mapa.py","caminho":"tests/test_mapa.py","linhas":282},{"nome":"test_filtro_conversa_delta.py","caminho":"tests/test_filtro_conversa_delta.py","linhas":247},{"nome":"test_mapa_cache.py","caminho":"tests/test_mapa_cache.py","linhas":229},{"nome":"test_tela.py","caminho":"tests/test_tela.py","linhas":198},{"nome":"test_fluxo.py","caminho":"tests/test_fluxo.py","linhas":186},{"nome":"test_mapa_tv.py","caminho":"tests/test_mapa_tv.py","linhas":157},{"nome":"test_extratores.py","caminho":"tests/test_extratores.py","linhas":144},{"nome":"test_relatorio_mapa.py","caminho":"tests/test_relatorio_mapa.py","linhas":118},{"nome":"test_sugestao.py","caminho":"tests/test_sugestao.py","linhas":108},{"nome":"test_ordem_coleta.py","caminho":"tests/test_ordem_coleta.py","linhas":99},{"nome":"test_demo.py","caminho":"tests/test_demo.py","linhas":60},{"nome":"test_planilha_xls.py","caminho":"tests/test_planilha_xls.py","linhas":49},{"nome":"test_usuarios.py","caminho":"tests/test_usuarios.py","linhas":39},{"nome":"test_sessoes_ativas.py","caminho":"tests/test_sessoes_ativas.py","linhas":23},{"nome":"conftest.py","caminho":"tests/conftest.py","linhas":21}]},{"nome":"app.py","caminho":"app.py","linhas":1661},{"nome":"depara.py","caminho":"depara.py","linhas":823},{"nome":"templates","caminho":"templates","linhas":797,"filhos":[{"nome":"mensagem.html","caminho":"templates/mensagem.html","linhas":247},{"nome":"relatorio_mapa.html","caminho":"templates/relatorio_mapa.html","linhas":160},{"nome":"fila.html","caminho":"templates/fila.html","linhas":145},{"nome":"mapa.html","caminho":"templates/mapa.html","linhas":72},{"nome":"base.html","caminho":"templates/base.html","linhas":68},{"nome":"veiculos.html","caminho":"templates/veiculos.html","linhas":59},{"nome":"encaixe.html","caminho":"templates/encaixe.html","linhas":33},{"nome":"login.html","caminho":"templates/login.html","linhas":13}]},{"nome":"extratores","caminho":"extratores","linhas":734,"filhos":[{"nome":"ia_livre.py","caminho":"extratores/ia_livre.py","linhas":173},{"nome":"modelo.py","caminho":"extratores/modelo.py","linhas":152},{"nome":"alfa_ot.py","caminho":"extratores/alfa_ot.py","linhas":140},{"nome":"beta_sap.py","caminho":"extratores/beta_sap.py","linhas":127},{"nome":"delta_xlsx.py","caminho":"extratores/delta_xlsx.py","linhas":122},{"nome":"__init__.py","caminho":"extratores/__init__.py","linhas":20}]},{"nome":"tela.py","caminho":"tela.py","linhas":584},{"nome":"programacao.py","caminho":"programacao.py","linhas":552},{"nome":"armazenamento.py","caminho":"armazenamento.py","linhas":504},{"nome":"sugestao.py","caminho":"sugestao.py","linhas":452},{"nome":"veiculo.py","caminho":"veiculo.py","linhas":350},{"nome":"processamento.py","caminho":"processamento.py","linhas":294},{"nome":"mapa.py","caminho":"mapa.py","linhas":271},{"nome":"ia_extracao.py","caminho":"ia_extracao.py","linhas":267},{"nome":"entrada.py","caminho":"entrada.py","linhas":253},{"nome":"ordem_coleta.py","caminho":"ordem_coleta.py","linhas":250},{"nome":"demo.py","caminho":"demo.py","linhas":216},{"nome":"relatorio_mapa.py","caminho":"relatorio_mapa.py","linhas":210},{"nome":"ferramentas","caminho":"ferramentas","linhas":111,"filhos":[{"nome":"consulta_db.py","caminho":"ferramentas/consulta_db.py","linhas":111}]},{"nome":"captura_gmail.py","caminho":"captura_gmail.py","linhas":101},{"nome":"usuarios.py","caminho":"usuarios.py","linhas":99},{"nome":"configuracao.py","caminho":"configuracao.py","linhas":71},{"nome":"sessoes_ativas.py","caminho":"sessoes_ativas.py","linhas":70},{"nome":"sql","caminho":"sql","linhas":42,"filhos":[{"nome":"permissoes.sql","caminho":"sql/permissoes.sql","linhas":42}]},{"nome":"iniciar.bat","caminho":"iniciar.bat","linhas":7}]},"arquivos":[{"caminho":"static/app.js","linhas":2278,"linhas_total":2419,"linguagem":"JavaScript","commits_90d":1},{"caminho":"static/mapa.js","linhas":2227,"linhas_total":2340,"linguagem":"JavaScript","commits_90d":1},{"caminho":"app.py","linhas":1661,"linhas_total":1932,"linguagem":"Python","commits_90d":1},{"caminho":"depara.py","linhas":823,"linhas_total":914,"linguagem":"Python","commits_90d":1},{"caminho":"static/app.css","linhas":730,"linhas_total":754,"linguagem":"CSS","commits_90d":1},{"caminho":"static/vendor/leaflet/leaflet.css","linhas":605,"linhas_total":661,"linguagem":"CSS","commits_90d":1},{"caminho":"tela.py","linhas":584,"linhas_total":660,"linguagem":"Python","commits_90d":1},{"caminho":"programacao.py","linhas":552,"linhas_total":635,"linguagem":"Python","commits_90d":1},{"caminho":"static/mapa.css","linhas":545,"linhas_total":558,"linguagem":"CSS","commits_90d":1},{"caminho":"armazenamento.py","linhas":504,"linhas_total":556,"linguagem":"Python","commits_90d":1},{"caminho":"tests/test_veiculos.py","linhas":504,"linhas_total":621,"linguagem":"Python","commits_90d":1},{"caminho":"sugestao.py","linhas":452,"linhas_total":507,"linguagem":"Python","commits_90d":1},{"caminho":"veiculo.py","linhas":350,"linhas_total":405,"linguagem":"Python","commits_90d":1},{"caminho":"tests/test_terminais_volumes.py","linhas":297,"linhas_total":399,"linguagem":"Python","commits_90d":1},{"caminho":"processamento.py","linhas":294,"linhas_total":336,"linguagem":"Python","commits_90d":1},{"caminho":"tests/test_mapa.py","linhas":282,"linhas_total":338,"linguagem":"Python","commits_90d":2},{"caminho":"mapa.py","linhas":271,"linhas_total":318,"linguagem":"Python","commits_90d":1},{"caminho":"ia_extracao.py","linhas":267,"linhas_total":319,"linguagem":"Python","commits_90d":1},{"caminho":"entrada.py","linhas":253,"linhas_total":298,"linguagem":"Python","commits_90d":1},{"caminho":"ordem_coleta.py","linhas":250,"linhas_total":291,"linguagem":"Python","commits_90d":1},{"caminho":"templates/mensagem.html","linhas":247,"linhas_total":259,"linguagem":"HTML","commits_90d":1},{"caminho":"tests/test_filtro_conversa_delta.py","linhas":247,"linhas_total":286,"linguagem":"Python","commits_90d":1},{"caminho":"tests/test_mapa_cache.py","linhas":229,"linhas_total":277,"linguagem":"Python","commits_90d":1},{"caminho":"demo.py","linhas":216,"linhas_total":272,"linguagem":"Python","commits_90d":1},{"caminho":"relatorio_mapa.py","linhas":210,"linhas_total":249,"linguagem":"Python","commits_90d":1},{"caminho":"tests/test_tela.py","linhas":198,"linhas_total":252,"linguagem":"Python","commits_90d":1},{"caminho":"tests/test_fluxo.py","linhas":186,"linhas_total":249,"linguagem":"Python","commits_90d":1},{"caminho":"extratores/ia_livre.py","linhas":173,"linhas_total":203,"linguagem":"Python","commits_90d":1},{"caminho":"templates/relatorio_mapa.html","linhas":160,"linhas_total":169,"linguagem":"HTML","commits_90d":1},{"caminho":"tests/test_mapa_tv.py","linhas":157,"linhas_total":191,"linguagem":"Python","commits_90d":1},{"caminho":"extratores/modelo.py","linhas":152,"linhas_total":182,"linguagem":"Python","commits_90d":1},{"caminho":"templates/fila.html","linhas":145,"linhas_total":152,"linguagem":"HTML","commits_90d":1},{"caminho":"tests/test_extratores.py","linhas":144,"linhas_total":175,"linguagem":"Python","commits_90d":1},{"caminho":"extratores/alfa_ot.py","linhas":140,"linhas_total":169,"linguagem":"Python","commits_90d":1},{"caminho":"extratores/beta_sap.py","linhas":127,"linhas_total":152,"linguagem":"Python","commits_90d":1},{"caminho":"extratores/delta_xlsx.py","linhas":122,"linhas_total":142,"linguagem":"Python","commits_90d":1},{"caminho":"tests/test_relatorio_mapa.py","linhas":118,"linhas_total":141,"linguagem":"Python","commits_90d":1},{"caminho":"ferramentas/consulta_db.py","linhas":111,"linhas_total":130,"linguagem":"Python","commits_90d":1},{"caminho":"tests/test_sugestao.py","linhas":108,"linhas_total":145,"linguagem":"Python","commits_90d":1},{"caminho":"captura_gmail.py","linhas":101,"linhas_total":121,"linguagem":"Python","commits_90d":1},{"caminho":"usuarios.py","linhas":99,"linhas_total":122,"linguagem":"Python","commits_90d":1},{"caminho":"tests/test_ordem_coleta.py","linhas":99,"linhas_total":130,"linguagem":"Python","commits_90d":1},{"caminho":"templates/mapa.html","linhas":72,"linhas_total":75,"linguagem":"HTML","commits_90d":1},{"caminho":"configuracao.py","linhas":71,"linhas_total":85,"linguagem":"Python","commits_90d":1},{"caminho":"sessoes_ativas.py","linhas":70,"linhas_total":85,"linguagem":"Python","commits_90d":1},{"caminho":"templates/base.html","linhas":68,"linhas_total":68,"linguagem":"HTML","commits_90d":1},{"caminho":"tests/test_demo.py","linhas":60,"linhas_total":69,"linguagem":"Python","commits_90d":1},{"caminho":"templates/veiculos.html","linhas":59,"linhas_total":65,"linguagem":"HTML","commits_90d":1},{"caminho":"tests/test_planilha_xls.py","linhas":49,"linhas_total":65,"linguagem":"Python","commits_90d":1},{"caminho":"sql/permissoes.sql","linhas":42,"linhas_total":47,"linguagem":"SQL","commits_90d":1},{"caminho":"tests/test_usuarios.py","linhas":39,"linhas_total":46,"linguagem":"Python","commits_90d":1},{"caminho":"templates/encaixe.html","linhas":33,"linhas_total":37,"linguagem":"HTML","commits_90d":1},{"caminho":"tests/test_sessoes_ativas.py","linhas":23,"linhas_total":28,"linguagem":"Python","commits_90d":1},{"caminho":"tests/conftest.py","linhas":21,"linhas_total":27,"linguagem":"Python","commits_90d":1},{"caminho":"extratores/__init__.py","linhas":20,"linhas_total":23,"linguagem":"Python","commits_90d":1},{"caminho":"templates/login.html","linhas":13,"linhas_total":13,"linguagem":"HTML","commits_90d":1},{"caminho":"iniciar.bat","linhas":7,"linhas_total":7,"linguagem":"Batch","commits_90d":1},{"caminho":"static/vendor/leaflet/leaflet.js","linhas":6,"linhas_total":6,"linguagem":"JavaScript","commits_90d":1}],"rotas":[{"arquivo":"app.py","linha":251,"metodos":"GET,POST","caminho":"/login"},{"arquivo":"app.py","linha":276,"metodos":"GET","caminho":"/sair"},{"arquivo":"app.py","linha":429,"metodos":"GET","caminho":"/"},{"arquivo":"app.py","linha":443,"metodos":"GET","caminho":"/api/concluidas"},{"arquivo":"app.py","linha":468,"metodos":"GET","caminho":"/api/recentes"},{"arquivo":"app.py","linha":486,"metodos":"GET","caminho":"/api/buscar-emails"},{"arquivo":"app.py","linha":498,"metodos":"GET","caminho":"/api/fila"},{"arquivo":"app.py","linha":525,"metodos":"GET","caminho":"/mensagem/<int:mensagem_id>"},{"arquivo":"app.py","linha":552,"metodos":"GET","caminho":"/api/mensagem/<int:mensagem_id>/contadores"},{"arquivo":"app.py","linha":578,"metodos":"GET","caminho":"/api/frotas"},{"arquivo":"app.py","linha":588,"metodos":"GET","caminho":"/anexo/<int:anexo_id>"},{"arquivo":"app.py","linha":759,"metodos":"POST","caminho":"/api/carga/<int:carga_id>"},{"arquivo":"app.py","linha":782,"metodos":"POST","caminho":"/api/carga/<int:carga_id>/confirmar"},{"arquivo":"app.py","linha":799,"metodos":"POST","caminho":"/api/mensagem/<int:mensagem_id>/confirmar-tipo-operacao"},{"arquivo":"app.py","linha":852,"metodos":"POST","caminho":"/api/carga/<int:carga_id>/cadastrar"},{"arquivo":"app.py","linha":1018,"metodos":"GET","caminho":"/veiculos"},{"arquivo":"app.py","linha":1025,"metodos":"GET","caminho":"/api/veiculos"},{"arquivo":"app.py","linha":1091,"metodos":"POST","caminho":"/api/carga/<int:carga_id>/veiculo"},{"arquivo":"app.py","linha":1210,"metodos":"GET","caminho":"/encaixe"},{"arquivo":"app.py","linha":1217,"metodos":"GET","caminho":"/api/carga/<int:carga_id>/sugestoes"},{"arquivo":"app.py","linha":1270,"metodos":"GET","caminho":"/mapa"},{"arquivo":"app.py","linha":1308,"metodos":"GET","caminho":"/api/mapa/frota"},{"arquivo":"app.py","linha":1323,"metodos":"GET","caminho":"/api/mapa/coletas"},{"arquivo":"app.py","linha":1475,"metodos":"GET","caminho":"/api/mapa/veiculo/<placa>/cargas"},{"arquivo":"app.py","linha":1531,"metodos":"GET","caminho":"/api/mapa/rota/<placa>"},{"arquivo":"app.py","linha":1575,"metodos":"GET","caminho":"/api/mapa/trecho"},{"arquivo":"app.py","linha":1589,"metodos":"GET","caminho":"/api/mapa/rastro/<placa>"},{"arquivo":"app.py","linha":1605,"metodos":"GET","caminho":"/api/mapa/cercas"},{"arquivo":"app.py","linha":1615,"metodos":"GET","caminho":"/relatorios/mapa"},{"arquivo":"app.py","linha":1625,"metodos":"POST","caminho":"/api/carga/<int:carga_id>/gerar-pv"},{"arquivo":"app.py","linha":1672,"metodos":"GET","caminho":"/pv/<int:cod_pv>/ordem-coleta.pdf"},{"arquivo":"app.py","linha":1692,"metodos":"POST","caminho":"/api/carga/<int:carga_id>/whatsapp"},{"arquivo":"app.py","linha":1730,"metodos":"POST","caminho":"/api/carga/<int:carga_id>/descartar"},{"arquivo":"app.py","linha":1780,"metodos":"POST","caminho":"/api/mensagem/<int:mensagem_id>/reprocessar"},{"arquivo":"app.py","linha":1801,"metodos":"POST","caminho":"/api/remontar"},{"arquivo":"app.py","linha":1814,"metodos":"POST","caminho":"/api/mensagem/<int:mensagem_id>/descartar"},{"arquivo":"app.py","linha":1839,"metodos":"POST","caminho":"/api/mensagem/<int:mensagem_id>/restaurar"},{"arquivo":"app.py","linha":1855,"metodos":"POST","caminho":"/api/carga/<int:carga_id>/restaurar"},{"arquivo":"app.py","linha":1868,"metodos":"POST","caminho":"/api/upload"},{"arquivo":"app.py","linha":1883,"metodos":"GET","caminho":"/api/buscar/<tipo>"},{"arquivo":"app.py","linha":1900,"metodos":"GET","caminho":"/favicon.ico"},{"arquivo":"app.py","linha":1905,"metodos":"GET","caminho":"/saude"}]},"anterior":null,"novos_desde_anterior":[],"mapa_arquivos":{"usuarios.py":"ferramentas","ferramentas/consulta_db.py":"ferramentas","demo.py":"ferramentas","iniciar.bat":"ferramentas","tests/test_veiculos.py":"testes","tests/test_terminais_volumes.py":"testes","tests/test_mapa.py":"testes","tests/test_filtro_conversa_delta.py":"testes","tests/test_mapa_cache.py":"testes","tests/test_tela.py":"testes","tests/test_fluxo.py":"testes","tests/test_mapa_tv.py":"testes","tests/test_extratores.py":"testes","tests/test_relatorio_mapa.py":"testes","tests/test_sugestao.py":"testes","tests/test_ordem_coleta.py":"testes","tests/test_demo.py":"testes","tests/test_planilha_xls.py":"testes","tests/test_usuarios.py":"testes","tests/test_sessoes_ativas.py":"testes","tests/conftest.py":"testes","templates/mensagem.html":"telas","templates/relatorio_mapa.html":"telas","templates/fila.html":"telas","templates/mapa.html":"telas","templates/base.html":"telas","templates/veiculos.html":"telas","templates/encaixe.html":"telas","templates/login.html":"telas","static/app.js":"telas","static/app.css":"telas","static/mapa.js":"telas","static/mapa.css":"telas","static/vendor/leaflet/leaflet.css":"telas","static/vendor/leaflet/leaflet.js":"telas","app.py":"app-flask","tela.py":"app-flask","sessoes_ativas.py":"app-flask","processamento.py":"processador","entrada.py":"processador","extratores/__init__.py":"extratores","extratores/alfa_ot.py":"extratores","extratores/beta_sap.py":"extratores","extratores/delta_xlsx.py":"extratores","extratores/modelo.py":"extratores","extratores/ia_livre.py":"extrator-ia","ia_extracao.py":"extrator-ia","depara.py":"depara","programacao.py":"programacao","ordem_coleta.py":"programacao","veiculo.py":"frota","sugestao.py":"frota","mapa.py":"mapa","relatorio_mapa.py":"mapa","configuracao.py":"config","captura_gmail.py":"captura-gmail","armazenamento.py":"sqlite","sql/permissoes.sql":"erp"},"arquivos_por_componente":{"ferramentas":[{"caminho":"demo.py","linhas":216,"commits_90d":1},{"caminho":"ferramentas/consulta_db.py","linhas":111,"commits_90d":1},{"caminho":"usuarios.py","linhas":99,"commits_90d":1},{"caminho":"iniciar.bat","linhas":7,"commits_90d":1}],"testes":[{"caminho":"tests/test_veiculos.py","linhas":504,"commits_90d":1},{"caminho":"tests/test_terminais_volumes.py","linhas":297,"commits_90d":1},{"caminho":"tests/test_mapa.py","linhas":282,"commits_90d":2},{"caminho":"tests/test_filtro_conversa_delta.py","linhas":247,"commits_90d":1},{"caminho":"tests/test_mapa_cache.py","linhas":229,"commits_90d":1},{"caminho":"tests/test_tela.py","linhas":198,"commits_90d":1},{"caminho":"tests/test_fluxo.py","linhas":186,"commits_90d":1},{"caminho":"tests/test_mapa_tv.py","linhas":157,"commits_90d":1},{"caminho":"tests/test_extratores.py","linhas":144,"commits_90d":1},{"caminho":"tests/test_relatorio_mapa.py","linhas":118,"commits_90d":1},{"caminho":"tests/test_sugestao.py","linhas":108,"commits_90d":1},{"caminho":"tests/test_ordem_coleta.py","linhas":99,"commits_90d":1},{"caminho":"tests/test_demo.py","linhas":60,"commits_90d":1},{"caminho":"tests/test_planilha_xls.py","linhas":49,"commits_90d":1},{"caminho":"tests/test_usuarios.py","linhas":39,"commits_90d":1},{"caminho":"tests/test_sessoes_ativas.py","linhas":23,"commits_90d":1},{"caminho":"tests/conftest.py","linhas":21,"commits_90d":1}],"telas":[{"caminho":"static/app.js","linhas":2278,"commits_90d":1},{"caminho":"static/mapa.js","linhas":2227,"commits_90d":1},{"caminho":"static/app.css","linhas":730,"commits_90d":1},{"caminho":"static/vendor/leaflet/leaflet.css","linhas":605,"commits_90d":1},{"caminho":"static/mapa.css","linhas":545,"commits_90d":1},{"caminho":"templates/mensagem.html","linhas":247,"commits_90d":1},{"caminho":"templates/relatorio_mapa.html","linhas":160,"commits_90d":1},{"caminho":"templates/fila.html","linhas":145,"commits_90d":1},{"caminho":"templates/mapa.html","linhas":72,"commits_90d":1},{"caminho":"templates/base.html","linhas":68,"commits_90d":1},{"caminho":"templates/veiculos.html","linhas":59,"commits_90d":1},{"caminho":"templates/encaixe.html","linhas":33,"commits_90d":1},{"caminho":"templates/login.html","linhas":13,"commits_90d":1},{"caminho":"static/vendor/leaflet/leaflet.js","linhas":6,"commits_90d":1}],"app-flask":[{"caminho":"app.py","linhas":1661,"commits_90d":1},{"caminho":"tela.py","linhas":584,"commits_90d":1},{"caminho":"sessoes_ativas.py","linhas":70,"commits_90d":1}],"processador":[{"caminho":"processamento.py","linhas":294,"commits_90d":1},{"caminho":"entrada.py","linhas":253,"commits_90d":1}],"extratores":[{"caminho":"extratores/modelo.py","linhas":152,"commits_90d":1},{"caminho":"extratores/alfa_ot.py","linhas":140,"commits_90d":1},{"caminho":"extratores/beta_sap.py","linhas":127,"commits_90d":1},{"caminho":"extratores/delta_xlsx.py","linhas":122,"commits_90d":1},{"caminho":"extratores/__init__.py","linhas":20,"commits_90d":1}],"extrator-ia":[{"caminho":"ia_extracao.py","linhas":267,"commits_90d":1},{"caminho":"extratores/ia_livre.py","linhas":173,"commits_90d":1}],"depara":[{"caminho":"depara.py","linhas":823,"commits_90d":1}],"programacao":[{"caminho":"programacao.py","linhas":552,"commits_90d":1},{"caminho":"ordem_coleta.py","linhas":250,"commits_90d":1}],"frota":[{"caminho":"sugestao.py","linhas":452,"commits_90d":1},{"caminho":"veiculo.py","linhas":350,"commits_90d":1}],"mapa":[{"caminho":"mapa.py","linhas":271,"commits_90d":1},{"caminho":"relatorio_mapa.py","linhas":210,"commits_90d":1}],"config":[{"caminho":"configuracao.py","linhas":71,"commits_90d":1},{"caminho":"remetentes.json","linhas":0,"commits_90d":0},{"caminho":".env.example","linhas":0,"commits_90d":0}],"captura-gmail":[{"caminho":"captura_gmail.py","linhas":101,"commits_90d":1}],"caches":[{"caminho":"app.py","linhas":1661,"commits_90d":1},{"caminho":"sugestao.py","linhas":452,"commits_90d":1},{"caminho":"mapa.py","linhas":271,"commits_90d":1}],"sqlite":[{"caminho":"armazenamento.py","linhas":504,"commits_90d":1}],"erp":[{"caminho":"sql/permissoes.sql","linhas":42,"commits_90d":1}],"fila-reprocessar":[{"caminho":"processamento.py","linhas":294,"commits_90d":1}]},"cobertura":{"total":17871,"mapeadas":17871}}</script>
+<script>
+(() => {
+'use strict';
+/* ================= dados ================= */
+const DADOS = JSON.parse(document.getElementById('dados').textContent);
+const A = DADOS.arquitetura || {};
+const M = DADOS.metricas || null;
+const ANT = DADOS.anterior || null;
+const ARQ_COMP = DADOS.mapa_arquivos || {};          // caminho -> id do componente
+const COMP_ARQ = DADOS.arquivos_por_componente || {}; // id -> [{caminho, linhas, commits_90d}]
+const COB = DADOS.cobertura || null;
+const REDUZ = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+const projeto = A.projeto || {};
+const resumo = A.resumo || {};
+const camadas = A.camadas || [];
+const comps = A.componentes || [];
+const C = Object.fromEntries(comps.map(c => [c.id, c]));
+const CAM = Object.fromEntries(camadas.map((c, i) => [c.id, { ...c, i }]));
+const cons = (A.conexoes || []).map((c, i) => ({ sincrono: true, volume: 1, ...c, id: 'e' + i }));
+const fluxos = A.fluxos || [];
+const gargalos = A.gargalos || [];
+const mudancas = A.mudancas || [];
+const MUD = Object.fromEntries(mudancas.map(m => [m.id, m]));
+const ESC = A.escala || {};
+
+const SEV = { alta: { rot: 'Alta', peso: 3 }, media: { rot: 'Média', peso: 2 }, baixa: { rot: 'Baixa', peso: 1 } };
+const STATUS = { ideia: ['Ideia', 'neutra'], planejada: ['Planejada', 'azul'], em_andamento: ['Em andamento', 'media'], pronta: ['Pronta', 'ok'] };
+const ESFORCO = { P: 'Esforço pequeno', M: 'Esforço médio', G: 'Esforço grande' };
+const FONTE = { medido: 'medido', estimado: '≈ estimado', codigo: 'do código' };
+const LING_COR = { Python: '#3572A5', JavaScript: '#e0b93b', TypeScript: '#3178c6', HTML: '#e34c26', CSS: '#663399', SQL: '#e38c00', PowerShell: '#2b5b8a', 'C#': '#178600', Vue: '#41b883', Shell: '#89e051', Batch: '#7a7f86', Java: '#b07219', Go: '#00ADD8', Kotlin: '#A97BFF', Dart: '#00B4AB', 'C++': '#f34b7d', C: '#555555' };
+
+/* ================= utilitários ================= */
+const $ = s => document.querySelector(s);
+const NS = 'http://www.w3.org/2000/svg';
+function h(tag, at = {}, ...f) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(at)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') e.className = v;
+    else if (k === 'style') e.style.cssText = v;
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k === 'html') e.innerHTML = v;
+    else e.setAttribute(k, v === true ? '' : v);
+  }
+  for (const x of f.flat(9)) if (x != null && x !== false) e.append(x.nodeType ? x : document.createTextNode(String(x)));
+  return e;
+}
+function s(tag, at = {}, ...f) {
+  const e = document.createElementNS(NS, tag);
+  for (const [k, v] of Object.entries(at)) {
+    if (v == null || v === false) continue;
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  for (const x of f.flat(9)) if (x != null && x !== false) e.append(x.nodeType ? x : document.createTextNode(String(x)));
+  return e;
+}
+const fmt = n => n == null ? '—' : Number(n).toLocaleString('pt-BR');
+const fmtK = n => n >= 10000 ? (n / 1000).toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' mil' : fmt(n);
+const dataBR = iso => { if (!iso) return ''; const [y, m, d] = String(iso).slice(0, 10).split('-'); return `${d}/${m}/${y}`; };
+const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
+const corCam = id => { const k = CAM[id]; if (!k) return 'var(--c4)'; return k.cor || `var(--c${k.i % 6})`; };
+const corComp = id => C[id] ? corCam(C[id].camada) : 'var(--line-2)';
+const plural = (n, um, varios) => `${fmt(n)} ${n === 1 ? um : varios}`;
+
+const ICONES = {
+  pessoa: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+  equipe: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6.5 6.5 0 0 1 3.5 6"/>',
+  navegador: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01M10 6.5h.01"/>',
+  tela: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/>',
+  celular: '<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M11 18h2"/>',
+  servidor: '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+  proxy: '<path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="m9 12 2 2 4-4"/>',
+  modulo: '<path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/>',
+  api: '<path d="M8 3v4M16 3v4M6 7h12v4a6 6 0 0 1-12 0zM12 17v4"/>',
+  job: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  fila: '<path d="M12 3l9 5-9 5-9-5z"/><path d="M3 13l9 5 9-5"/>',
+  banco: '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+  arquivo: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+  planilha: '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v18"/>',
+  email: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/>',
+  mensagem: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 21l1.9-5.4A8 8 0 1 1 21 12z"/>',
+  externo: '<path d="M7 18a4.5 4.5 0 0 1-.5-9 6 6 0 0 1 11.5 1.5A3.75 3.75 0 0 1 17.5 18z"/>',
+  ia: '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/>',
+  config: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  cache: '<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>',
+  mapa: '<path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2z"/><path d="M9 4v14M15 6v14"/>',
+  dispositivo: '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 1v3M15 1v3M9 20v3M15 20v3M1 9h3M1 15h3M20 9h3M20 15h3"/>',
+  generico: '<circle cx="12" cy="12" r="8"/>',
+};
+const UI = {
+  arquitetura: '<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="8.5" y="14" width="7" height="7" rx="1.5"/>',
+  fluxos: '<circle cx="5" cy="6" r="2"/><circle cx="19" cy="18" r="2"/><path d="M7 6h7a3 3 0 0 1 0 6h-4a3 3 0 0 0 0 6h7"/>',
+  gargalos: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+  escala: '<path d="M3 20h18M6 16v-4M10 16V8M14 16v-6M18 16V5"/>',
+  futuro: '<path d="M4 12h12M12 6l6 6-6 6"/><path d="M20 5v14"/>',
+  play: '<path d="M7 4v16l13-8z" fill="currentColor"/>',
+  pausa: '<rect x="6" y="4" width="4" height="16" rx="1" fill="currentColor"/><rect x="14" y="4" width="4" height="16" rx="1" fill="currentColor"/>',
+  ant: '<path d="M15 18l-6-6 6-6"/>', prox: '<path d="M9 18l6-6-6-6"/>', inicio: '<path d="M6 5v14M18 18l-7-6 7-6"/>',
+  sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  lua: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>',
+  auto: '<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>',
+  onda: '<path d="M2 12c2.5-4 5-4 7.5 0s5 4 7.5 0 3.5-3 5-2"/>',
+  voltar: '<path d="M15 18l-6-6 6-6"/>',
+  alerta: '<path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/>',
+  seta: '<path d="M7 17 17 7M9 7h8v8"/>',
+};
+const ico = (path, tam = 16, extra = '') => `<svg viewBox="0 0 24 24" width="${tam}" height="${tam}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${path}</svg>`;
+const icoEl = (path, tam) => { const d = h('span', { html: ico(path, tam) }); return d.firstChild; };
+
+const canvas = document.createElement('canvas').getContext('2d');
+function caber(txt, px, peso, max) {
+  canvas.font = `${peso} ${px}px "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif`;
+  txt = String(txt || '');
+  if (canvas.measureText(txt).width <= max) return txt;
+  let t = txt;
+  while (t.length > 1 && canvas.measureText(t + '…').width > max) t = t.slice(0, -1);
+  return t.trimEnd() + '…';
+}
+
+/* ================= estado ================= */
+const st = {
+  lente: 'arquitetura', sel: null, hover: null, foco: null,
+  fluxo: null, passo: -1, tocando: false, timer: null, raf: null,
+  mud: new Set(mudancas.map(m => m.id)), futuro: 'depois',
+  anim: !REDUZ, vb: null, gAberto: null,
+  tmRaiz: M ? M.arvore : null, tmModo: 'componente',
+};
+
+/* ================= layout do mapa ================= */
+const NW = 196, NH = 62, GX = 30, PADX = 36, TOPO = 46, BASE = 26, GROW = 26, MAXL = 6;
+let LAY = {}, BANDAS = [];
+function calcularLayout() {
+  const atual = comps.filter(c => !c.mudanca), fut = comps.filter(c => c.mudanca);
+  const porCam = camadas.map(k => ({ k, at: atual.filter(c => c.camada === k.id), fu: fut.filter(c => c.camada === k.id) }));
+  const ordem = {};
+  porCam.forEach(b => b.at.forEach((c, i) => ordem[c.id] = (i + .5) / b.at.length));
+  const viz = {};
+  cons.forEach(e => { (viz[e.de] = viz[e.de] || []).push(e.para); (viz[e.para] = viz[e.para] || []).push(e.de); });
+  if (A.layout !== 'manual') {
+    for (let it = 0; it < 6; it++) {
+      const seq = it % 2 ? [...porCam].reverse() : porCam;
+      seq.forEach(b => {
+        const bc = c => {
+          const v = (viz[c.id] || []).filter(o => C[o] && !C[o].mudanca && C[o].camada !== c.camada && ordem[o] != null).map(o => ordem[o]);
+          return v.length ? v.reduce((a, x) => a + x, 0) / v.length : ordem[c.id];
+        };
+        const m = new Map(b.at.map((c, i) => [c.id, bc(c) + i * 1e-4]));
+        b.at.sort((x, y) => m.get(x.id) - m.get(y.id));
+        b.at.forEach((c, i) => ordem[c.id] = (i + .5) / b.at.length);
+      });
+    }
+  }
+  const linhas = b => { const r = []; for (let i = 0; i < b.at.length; i += MAXL) r.push(b.at.slice(i, i + MAXL)); if (!r.length) r.push([]); return r; };
+  let Wp = 3 * NW + 2 * GX;
+  porCam.forEach(b => linhas(b).forEach(r => Wp = Math.max(Wp, r.length * NW + (r.length - 1) * GX)));
+  LAY = {}; BANDAS = [];
+  let y = 0;
+  porCam.forEach((b, bi) => {
+    if (!b.at.length && !b.fu.length) return;
+    const rows = linhas(b), y0 = y;
+    let yy = y + TOPO;
+    rows.forEach((r, ri) => {
+      const w = r.length ? r.length * NW + (r.length - 1) * GX : 0;
+      let x = PADX + (Wp - w) / 2;
+      r.forEach((c, oi) => { LAY[c.id] = { x, y: yy, b: bi, r: ri, o: oi }; x += NW + GX; });
+      if (ri === rows.length - 1 && b.fu.length) {
+        if (!r.length) x = PADX + (Wp - (b.fu.length * NW + (b.fu.length - 1) * GX)) / 2;
+        b.fu.forEach((c, oi) => { LAY[c.id] = { x, y: yy, b: bi, r: ri, o: r.length + oi, fut: true }; x += NW + GX; });
+      }
+      yy += NH + GROW;
+    });
+    const alt = yy - GROW - y + BASE;
+    BANDAS.push({ k: b.k, i: bi, y: y0, h: alt, atual: b.at.length > 0 });
+    y += alt;
+  });
+  for (const p of Object.values(LAY)) { p.cx = p.x + NW / 2; p.cy = p.y + NH / 2; }
+}
+
+/* ================= o que aparece em cada lente ================= */
+function futuroAplicado() { return st.lente === 'futuro' && st.futuro === 'depois'; }
+function cenario() {
+  const fa = futuroAplicado();
+  const novos = new Set(), altera = new Set(), remove = new Set(), removeE = new Set();
+  if (fa) for (const id of st.mud) {
+    const m = MUD[id]; if (!m) continue;
+    comps.filter(c => c.mudanca === id).forEach(c => novos.add(c.id));
+    (m.altera || []).forEach(x => altera.add(x));
+    (m.remove || []).forEach(x => remove.add(x));
+    (m.remove_conexoes || []).forEach(x => removeE.add(x.de + '>' + x.para));
+  }
+  const nos = comps.filter(c => !c.mudanca || novos.has(c.id));
+  const visN = new Set(nos.map(c => c.id));
+  const arestas = cons.filter(e => visN.has(e.de) && visN.has(e.para) && (!e.mudanca || (fa && st.mud.has(e.mudanca))));
+  return { fa, novos, altera, remove, removeE, nos, arestas, visN };
+}
+function sevPorComp() {
+  const m = {};
+  gargalos.forEach(g => (g.componentes || []).forEach(id => { if (!m[id] || SEV[g.severidade]?.peso > SEV[m[id]]?.peso) m[id] = g.severidade; }));
+  return m;
+}
+function arestaEmGargalo(e) {
+  return gargalos.some(g => (g.conexoes || []).some(x => (x.de === e.de && x.para === e.para) || (x.de === e.para && x.para === e.de)));
+}
+
+/* ================= desenho do mapa ================= */
+let PORTA = {};
+function lado(a, b) {
+  const A_ = LAY[a], B_ = LAY[b];
+  if (A_.b !== B_.b) return A_.b < B_.b ? 'desce' : 'sobe';
+  if (A_.r !== B_.r) return A_.r < B_.r ? 'desce' : 'sobe';
+  return Math.abs(A_.o - B_.o) === 1 ? 'vizinho' : 'arco';
+}
+function calcularPortas(arestas) {
+  PORTA = {};
+  const slots = {};
+  const add = (no, face, e, ponta, outroX) => { const k = no + '|' + face; (slots[k] = slots[k] || []).push({ e, ponta, outroX }); };
+  arestas.forEach(e => {
+    const t = lado(e.de, e.para), a = LAY[e.de], b = LAY[e.para];
+    if (t === 'desce') { add(e.de, 'b', e, 'de', b.cx); add(e.para, 't', e, 'para', a.cx); }
+    else if (t === 'sobe') { add(e.de, 't', e, 'de', b.cx); add(e.para, 'b', e, 'para', a.cx); }
+    else if (t === 'arco') { add(e.de, 't', e, 'de', b.cx); add(e.para, 't', e, 'para', a.cx); }
+  });
+  for (const lista of Object.values(slots)) {
+    lista.sort((p, q) => p.outroX - q.outroX);
+    const n = lista.length, util = NW - 48;
+    lista.forEach((p, i) => PORTA[p.e.id + p.ponta] = n === 1 ? 0 : -util / 2 + util * i / (n - 1));
+  }
+}
+function geom(de, para, eid) {
+  const a = LAY[de], b = LAY[para], t = lado(de, para);
+  const oa = eid ? (PORTA[eid + 'de'] || 0) : 0, ob = eid ? (PORTA[eid + 'para'] || 0) : 0;
+  if (t === 'desce') {
+    const x1 = a.cx + oa, y1 = a.y + NH, x2 = b.cx + ob, y2 = b.y, dy = Math.max(26, (y2 - y1) * .5);
+    return `M${x1},${y1} C${x1},${y1 + dy} ${x2},${y2 - dy} ${x2},${y2}`;
+  }
+  if (t === 'sobe') {
+    const x1 = a.cx + oa, y1 = a.y, x2 = b.cx + ob, y2 = b.y + NH, dy = Math.max(26, (y1 - y2) * .5);
+    return `M${x1},${y1} C${x1},${y1 - dy} ${x2},${y2 + dy} ${x2},${y2}`;
+  }
+  if (t === 'vizinho') {
+    const dir = b.x > a.x ? 1 : -1, dy = dir > 0 ? -8 : 8;
+    const x1 = dir > 0 ? a.x + NW : a.x, x2 = dir > 0 ? b.x : b.x + NW;
+    return `M${x1},${a.cy + dy} L${x2},${b.cy + dy}`;
+  }
+  const x1 = a.cx + oa, x2 = b.cx + ob, lift = 26 + Math.abs(x2 - x1) * .12;
+  return `M${x1},${a.y} C${x1},${a.y - lift} ${x2},${b.y - lift} ${x2},${b.y}`;
+}
+
+function renderMapa() {
+  const svg = $('#svg');
+  svg.replaceChildren();
+  const cen = cenario();
+  st.cen = cen;
+  const sev = st.lente === 'gargalos' ? sevPorComp() : {};
+  calcularPortas(cen.arestas);
+
+  const defs = s('defs');
+  ['base', 'hi', 'garg', 'nova', 'sai'].forEach(k => {
+    const cor = { base: 'var(--line-2)', hi: 'var(--accent)', garg: 'var(--crit)', nova: 'var(--ok)', sai: 'var(--crit)' }[k];
+    defs.append(s('marker', { id: 'seta-' + k, viewBox: '0 0 10 10', refX: 8.5, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse', markerUnits: 'userSpaceOnUse' },
+      s('path', { d: 'M1,1.5 L9,5 L1,8.5 z', style: `fill:${cor}` })));
+  });
+  svg.append(defs);
+
+  // bandas (camadas)
+  const vis = BANDAS.filter(b => b.atual || cen.fa);
+  const xs = cen.nos.map(c => LAY[c.id].x);
+  const minX = Math.min(PADX, ...xs) - 10, maxX = Math.max(...cen.nos.map(c => LAY[c.id].x + NW), PADX + 3 * NW) + 10;
+  const gB = s('g', { class: 'bandas' });
+  vis.forEach((b, i) => {
+    gB.append(s('rect', { x: -4000, y: b.y, width: 12000, height: b.h, style: `fill:${i % 2 ? 'var(--band-b)' : 'var(--band-a)'}` }));
+    gB.append(s('rect', { x: minX - 20, y: b.y + 14, width: 3, height: 14, rx: 1.5, style: `fill:${corCam(b.k.id)}` }));
+    gB.append(s('text', { x: minX - 10, y: b.y + 25, class: 'banda-rot' }, b.k.nome));
+    if (b.k.descricao) {
+      canvas.font = '650 10.5px Segoe UI'; const w = canvas.measureText(b.k.nome.toUpperCase()).width * 1.08;
+      gB.append(s('text', { x: minX - 10 + w + 12, y: b.y + 25, class: 'banda-desc' }, b.k.descricao));
+    }
+  });
+  svg.append(gB);
+
+  // arestas
+  const gA = s('g', { class: 'arestas' }), gP = s('g', { class: 'particulas' }), gT = s('g', { class: 'toques' });
+  const animar = st.anim && st.lente !== 'fluxos';
+  cen.arestas.forEach(e => {
+    const d = geom(e.de, e.para, e.id);
+    const garg = st.lente === 'gargalos' && arestaEmGargalo(e);
+    const nova = cen.fa && e.mudanca;
+    const sai = cen.fa && (cen.removeE.has(e.de + '>' + e.para) || cen.remove.has(e.de) || cen.remove.has(e.para));
+    const k = garg ? 'garg' : nova ? 'nova' : sai ? 'sai' : 'base';
+    const larg = { 1: 1.4, 2: 2.1, 3: 3 }[e.volume] || 1.4;
+    const p = s('path', { id: 'a-' + e.id, d, class: `ar ${e.sincrono === false ? 'assinc' : ''} ${garg ? 'garg' : ''} ${nova ? 'nova' : ''} ${sai ? 'sai' : ''}`, 'stroke-width': garg ? larg + 1 : larg, 'marker-end': `url(#seta-${k})`, 'data-e': e.id });
+    if (e.bidirecional) p.setAttribute('marker-start', `url(#seta-${k})`);
+    gA.append(p);
+    const toque = s('path', { d, class: 'ar-toque', 'data-e': e.id });
+    toque.addEventListener('mousemove', ev => dica(ev, `<b>${esc(C[e.de].nome)} → ${esc(C[e.para].nome)}</b>${e.rotulo ? esc(e.rotulo) : ''}${e.protocolo ? `<small>${esc(e.protocolo)}${e.sincrono === false ? ' · assíncrono' : ''}</small>` : ''}`));
+    toque.addEventListener('mouseleave', semDica);
+    gT.append(toque);
+    // partículas: tráfego
+    const mostra = animar && !sai && (st.lente !== 'gargalos' || garg);
+    if (mostra) {
+      const g = s('g', { class: `part ${garg ? 'garg' : nova ? 'nova' : ''}`, 'data-e': e.id });
+      const n = garg ? 6 : (e.volume || 1);
+      const len = Math.max(60, estimarComprimento(d));
+      const dur = (len / 75) * (garg ? 3.4 : 1);
+      for (let i = 0; i < n; i++) {
+        const ini = garg ? -(i * .28) : -(dur * i / n);
+        const c = s('circle', { r: garg ? 2.8 : 2.4 + (e.volume || 1) * .25 });
+        const am = s('animateMotion', { dur: dur.toFixed(2) + 's', repeatCount: 'indefinite', begin: ini.toFixed(2) + 's', ...(e.sentido === 'volta' ? { keyPoints: '1;0', keyTimes: '0;1', calcMode: 'linear' } : {}) });
+        am.append(s('mpath', { href: '#a-' + e.id }));
+        c.append(am); g.append(c);
+      }
+      gP.append(g);
+    }
+  });
+  svg.append(gA, gP, gT);
+
+  // nós
+  const gN = s('g', { class: 'nos' });
+  cen.nos.forEach(c => gN.append(desenharNo(c, cen, sev)));
+  svg.append(gN, s('g', { id: 'sobre' }));
+
+  svg.classList.toggle('modo-fluxo', st.lente === 'fluxos' && !!st.fluxo);
+  if (!st.vb) ajustar(); else aplicarVB();
+  aplicarFoco();
+  if (st.lente === 'fluxos' && st.fluxo) desenharPasso(false);
+}
+function estimarComprimento(d) {
+  const n = d.match(/-?[\d.]+/g).map(Number);
+  let L = 0; for (let i = 2; i < n.length; i += 2) L += Math.hypot(n[i] - n[i - 2], n[i + 1] - n[i - 1]);
+  return L;
+}
+
+function desenharNo(c, cen, sev) {
+  const p = LAY[c.id], cor = corCam(c.camada);
+  const cls = ['no'];
+  if (c.externo) cls.push('ext');
+  if (st.sel === c.id) cls.push('sel');
+  if (sev[c.id]) cls.push('sev-' + sev[c.id]);
+  if (cen.novos.has(c.id)) cls.push('novo', 'entra');
+  if (cen.altera.has(c.id)) cls.push('altera');
+  if (cen.remove.has(c.id)) cls.push('remove');
+  if (st.lente === 'escala' && c.ponto_unico_falha) cls.push('spof');
+  const g = s('g', { class: cls.join(' '), transform: `translate(${p.x},${p.y})`, style: `--t:translate(${p.x}px,${p.y}px)`, 'data-id': c.id, tabindex: 0, role: 'button', 'aria-label': `${c.nome}. ${c.resumo || ''}` });
+  g.append(s('rect', { class: 'anel', x: -4, y: -4, width: NW + 8, height: NH + 8, rx: 13 }));
+  if (cls.includes('spof')) g.append(s('rect', { class: 'moldura', x: -6, y: -6, width: NW + 12, height: NH + 12, rx: 14 }));
+  g.append(s('rect', { class: 'sombra', x: 0, y: 2, width: NW, height: NH, rx: 10 }));
+  g.append(s('rect', { class: 'fundo', width: NW, height: NH, rx: 10 }));
+  g.append(s('rect', { x: 12, y: (NH - 34) / 2, width: 34, height: 34, rx: 9, style: `fill:color-mix(in srgb, ${cor} 14%, transparent)` }));
+  const ic = s('g', { transform: `translate(${12 + 7},${(NH - 34) / 2 + 7}) scale(.8333)`, fill: 'none', 'stroke-width': 2, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', style: `stroke:${cor}` });
+  ic.innerHTML = ICONES[c.tipo] || ICONES.generico;
+  g.append(ic);
+  let maxNome = NW - 58 - 12;
+  let tag = null;
+  if (cen.novos.has(c.id)) tag = ['NOVO', 'var(--ok)'];
+  else if (cen.remove.has(c.id)) tag = ['SAI', 'var(--crit)'];
+  else if (cen.altera.has(c.id)) tag = ['MUDA', 'var(--warn)'];
+  else if (cls.includes('spof')) tag = ['ÚNICO', 'var(--crit)'];
+  if (tag) {
+    const w = tag[0].length * 7 + 10;
+    g.append(s('rect', { x: NW - w - 8, y: 8, width: w, height: 15, rx: 4, style: `fill:color-mix(in srgb, ${tag[1]} 16%, var(--surface))` }));
+    g.append(s('text', { x: NW - w / 2 - 8, y: 19, 'text-anchor': 'middle', class: 'tag', style: `fill:${tag[1]}` }, tag[0]));
+  }
+  const temBarra = st.lente === 'escala' && c.escala && c.escala.uso != null;
+  g.append(s('text', { x: 58, y: temBarra ? 24 : 28, class: 'nome' }, caber(c.nome, 13, 600, tag ? maxNome - 40 : maxNome)));
+  g.append(s('text', { x: 58, y: temBarra ? 39 : 45, class: 'sub' }, caber(c.tecnologia || rotTipo(c), 11.5, 400, maxNome)));
+  if (temBarra) {
+    const u = Math.max(0, Math.min(1, c.escala.uso)), wb = NW - 58 - 14;
+    g.append(s('rect', { x: 58, y: 46, width: wb, height: 5, rx: 2.5, style: 'fill:var(--surface-3)' }));
+    g.append(s('rect', { x: 58, y: 46, width: Math.max(3, wb * u), height: 5, rx: 2.5, style: `fill:${corUso(u)}` }));
+  }
+  if (st.lente === 'gargalos' && sev[c.id]) {
+    const corS = sev[c.id] === 'alta' ? 'var(--crit)' : sev[c.id] === 'media' ? 'var(--warn)' : 'var(--ink-3)';
+    if (sev[c.id] === 'alta' && st.anim) g.append(s('circle', { class: 'pulso', cx: NW - 13, cy: 13, r: 5 }));
+    g.append(s('circle', { cx: NW - 13, cy: 13, r: 5, style: `fill:${corS}` }));
+  }
+  if (DADOS.novos_desde_anterior && DADOS.novos_desde_anterior.includes(c.id) && st.lente === 'arquitetura') {
+    g.append(s('circle', { cx: NW - 10, cy: NH - 10, r: 3.5, style: 'fill:var(--accent)' }));
+  }
+  g.addEventListener('mouseenter', () => { st.hover = c.id; aplicarFoco(); });
+  g.addEventListener('mouseleave', () => { st.hover = null; aplicarFoco(); });
+  g.addEventListener('click', ev => { ev.stopPropagation(); selecionar(c.id); });
+  g.addEventListener('keydown', ev => { if (ev.key === 'Enter' || ev.key === ' ') { ev.preventDefault(); selecionar(c.id); } });
+  return g;
+}
+const corUso = u => u >= .85 ? 'var(--crit)' : u >= .6 ? 'var(--warn)' : 'var(--ok)';
+const TIPOS = { pessoa: 'Pessoa', equipe: 'Equipe', navegador: 'Navegador', tela: 'Tela', celular: 'App celular', servidor: 'Servidor', proxy: 'Proxy / entrada', modulo: 'Módulo', api: 'API', job: 'Rotina agendada', fila: 'Fila', banco: 'Banco de dados', arquivo: 'Arquivos', planilha: 'Planilha', email: 'E-mail', mensagem: 'Mensageria', externo: 'Serviço externo', ia: 'IA', config: 'Configuração', cache: 'Cache', mapa: 'Mapa', dispositivo: 'Dispositivo' };
+const rotTipo = c => TIPOS[c.tipo] || 'Componente';
+const esc = t => String(t ?? '').replace(/[&<>"]/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[m]));
+
+/* ================= foco (hover/seleção) ================= */
+function vizinhos(id) {
+  const n = new Set([id]), a = new Set();
+  (st.cen?.arestas || []).forEach(e => { if (e.de === id || e.para === id) { n.add(e.de); n.add(e.para); a.add(e.id); } });
+  return { n, a };
+}
+function aplicarFoco() {
+  const svg = $('#svg');
+  if (st.lente === 'fluxos' && st.fluxo) { svg.classList.remove('focando'); return; }
+  let alvo = null;
+  if (st.foco) alvo = st.foco;
+  else if (st.hover || st.sel) alvo = vizinhos(st.hover || st.sel);
+  svg.classList.toggle('focando', !!alvo);
+  svg.querySelectorAll('.no').forEach(g => g.classList.toggle('hi', !!alvo && alvo.n.has(g.dataset.id)));
+  svg.querySelectorAll('.ar,.part').forEach(p => {
+    const on = !!alvo && alvo.a.has(p.dataset.e);
+    p.classList.toggle('hi', on);
+    if (p.tagName === 'path' && !p.classList.contains('garg') && !p.classList.contains('nova') && !p.classList.contains('sai'))
+      p.setAttribute('marker-end', on ? 'url(#seta-hi)' : 'url(#seta-base)');
+  });
+}
+function focarConjunto(ids) {
+  if (!ids) { st.foco = null; aplicarFoco(); return; }
+  const n = new Set(ids), a = new Set();
+  (st.cen?.arestas || []).forEach(e => { if (n.has(e.de) && n.has(e.para)) a.add(e.id); });
+  st.foco = { n, a }; aplicarFoco();
+}
+
+/* ================= zoom e arrasto ================= */
+function limites() {
+  const nos = (st.cen?.nos || comps.filter(c => !c.mudanca)).map(c => LAY[c.id]).filter(Boolean);
+  const bandas = BANDAS.filter(b => b.atual || futuroAplicado());
+  const x0 = Math.min(...nos.map(p => p.x)) - 60, x1 = Math.max(...nos.map(p => p.x + NW)) + 40;
+  const y0 = Math.min(...bandas.map(b => b.y)), y1 = Math.max(...bandas.map(b => b.y + b.h));
+  return { x: Math.min(x0, PADX - 60), y: y0 - 6, w: Math.max(x1, PADX + 3 * NW + 40) - Math.min(x0, PADX - 60), h: y1 - y0 + 56 }; // folga embaixo para a legenda
+}
+function ajustar() {
+  const v = limites(), r = $('#svg').getBoundingClientRect(), MAXZ = 1.1;
+  if (r.width && Math.max(v.w / r.width, v.h / r.height) < 1 / MAXZ) { const w = r.width / MAXZ, hh = r.height / MAXZ; v.x -= (w - v.w) / 2; v.y -= (hh - v.h) / 2; v.w = w; v.h = hh; }
+  st.vb = v; aplicarVB();
+}
+function aplicarVB() { const v = st.vb; $('#svg').setAttribute('viewBox', `${v.x} ${v.y} ${v.w} ${v.h}`); }
+function escalaTela() { const r = $('#svg').getBoundingClientRect(); return Math.max(st.vb.w / r.width, st.vb.h / r.height); }
+function zoom(f, cx, cy) {
+  const v = st.vb, r = $('#svg').getBoundingClientRect(), k = escalaTela();
+  const px = cx == null ? v.x + v.w / 2 : v.x + (v.w - r.width * k) / 2 + (cx - r.left) * k;
+  const py = cy == null ? v.y + v.h / 2 : v.y + (v.h - r.height * k) / 2 + (cy - r.top) * k;
+  const nw = Math.min(6000, Math.max(220, v.w * f)), ff = nw / v.w;
+  st.vb = { x: px - (px - v.x) * ff, y: py - (py - v.y) * ff, w: v.w * ff, h: v.h * ff };
+  aplicarVB();
+}
+(function arrasto() {
+  const m = $('#mapa'); let ini = null;
+  m.addEventListener('pointerdown', e => { if (e.target.closest('.no') || e.button !== 0) return; ini = { x: e.clientX, y: e.clientY, vb: { ...st.vb }, k: escalaTela(), moveu: false }; m.setPointerCapture(e.pointerId); m.classList.add('arrastando'); });
+  m.addEventListener('pointermove', e => { if (!ini) return; const dx = e.clientX - ini.x, dy = e.clientY - ini.y; if (Math.abs(dx) + Math.abs(dy) > 3) ini.moveu = true; st.vb = { ...ini.vb, x: ini.vb.x - dx * ini.k, y: ini.vb.y - dy * ini.k }; aplicarVB(); });
+  const fim = e => { if (!ini) return; const moveu = ini.moveu; ini = null; m.classList.remove('arrastando'); if (!moveu && !e.target.closest('.no') && st.sel) selecionar(null); };
+  m.addEventListener('pointerup', fim); m.addEventListener('pointercancel', () => { ini = null; m.classList.remove('arrastando'); });
+  m.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); zoom(e.deltaY > 0 ? 1.12 : 1 / 1.12, e.clientX, e.clientY); }, { passive: false });
+  $('#z-mais').onclick = () => zoom(1 / 1.25); $('#z-menos').onclick = () => zoom(1.25); $('#z-ajustar').onclick = ajustar;
+})();
+
+/* ================= dica flutuante ================= */
+function dica(ev, html) { const t = $('#tip'); t.innerHTML = html; t.classList.add('on'); const w = t.offsetWidth, hh = t.offsetHeight; let x = ev.clientX + 14, y = ev.clientY + 14; if (x + w > innerWidth - 8) x = ev.clientX - w - 14; if (y + hh > innerHeight - 8) y = ev.clientY - hh - 14; t.style.left = x + 'px'; t.style.top = y + 'px'; }
+function semDica() { $('#tip').classList.remove('on'); }
+
+/* ================= topo, KPIs, lentes ================= */
+function renderTopo() {
+  $('#t-nome').textContent = projeto.nome || 'Projeto';
+  $('#t-frase').textContent = resumo.frase || projeto.descricao || '';
+  const meta = $('#t-meta'); meta.replaceChildren();
+  const g = M && M.git;
+  const itens = [];
+  if (A.gerado_em) itens.push(h('span', {}, 'Análise de ', h('b', {}, dataBR(A.gerado_em))));
+  if (g && g.ultimo_commit) itens.push(h('span', { title: g.ultimo_commit.mensagem }, 'commit ', h('code', {}, g.ultimo_commit.hash), ` (${dataBR(g.ultimo_commit.data)})`));
+  if (g) itens.push(h('span', {}, `${fmt(g.commits_90d)} commits em 90 dias`));
+  itens.forEach((x, i) => { if (i) meta.append(h('i', { class: 'sep' })); meta.append(x); });
+  const bt = h('button', { class: 'btn-icone', id: 'b-tema', title: 'Tema: automático / claro / escuro', onclick: trocarTema });
+  meta.append(bt); pintarBotaoTema();
+  const stack = $('#t-stack'); stack.replaceChildren();
+  (projeto.stack || []).forEach(x => stack.append(h('span', { class: 'chip' }, x)));
+  (projeto.portas || []).forEach(p => stack.append(h('span', { class: 'chip', title: p.uso || '' }, 'porta ', h('b', { class: 'num' }, p.porta), p.uso ? ` · ${p.uso}` : '')));
+  (projeto.entrypoints || []).forEach(p => stack.append(h('span', { class: 'chip' }, h('code', {}, p.arquivo || p), p.uso ? ` · ${p.uso}` : '')));
+}
+function renderKpis() {
+  const k = $('#kpis'); k.replaceChildren();
+  const atuais = comps.filter(c => !c.mudanca);
+  const ext = atuais.filter(c => c.externo);
+  const altas = gargalos.filter(g => g.severidade === 'alta').length;
+  const emAnd = mudancas.filter(m => m.status === 'em_andamento').length;
+  const ling = M ? Object.entries(M.totais.por_linguagem) : [];
+  const cards = [
+    { rot: 'Componentes', val: atuais.length, dica: `em ${plural(new Set(atuais.map(c => c.camada)).size, 'camada', 'camadas')} · ${plural(cons.filter(e => !e.mudanca).length, 'ligação', 'ligações')}`, ir: 'arquitetura' },
+    { rot: 'Linhas de código', val: M ? fmtK(M.totais.linhas) : '—', dica: M ? `${fmt(M.totais.arquivos)} arquivos${ling[0] ? ` · ${ling[0][0]} ${pct(ling[0][1], M.totais.linhas)}%` : ''}` : 'métricas não coletadas', ir: 'estrutura' },
+    { rot: 'Integrações externas', val: ext.length, dica: ext.slice(0, 3).map(c => c.nome).join(', ') || 'nenhuma', ir: 'arquitetura', foco: ext.map(c => c.id) },
+    { rot: 'Gargalos', val: gargalos.length, dica: gargalos.length ? `${altas} de alta prioridade` : 'nenhum mapeado', ir: 'gargalos', alerta: altas > 0 },
+    { rot: 'Mudanças planejadas', val: mudancas.length, dica: mudancas.length ? (emAnd ? `${emAnd} em andamento` : 'nenhuma em andamento') : 'nenhuma registrada', ir: 'futuro' },
+  ];
+  cards.forEach(c => {
+    const b = h('button', { class: 'kpi' + (c.alerta ? ' alerta' : ''), onclick: () => { if (c.ir === 'estrutura') $('#estrutura').scrollIntoView({ behavior: 'smooth' }); else trocarLente(c.ir); } },
+      h('span', { class: 'rot' }, c.rot), h('div', { class: 'val num' }, c.val), h('div', { class: 'dica' }, c.dica), h('span', { class: 'seta', html: ico(UI.seta, 14) }));
+    if (c.foco) { b.addEventListener('mouseenter', () => focarConjunto(c.foco)); b.addEventListener('mouseleave', () => focarConjunto(null)); }
+    k.append(b);
+  });
+}
+const LENTES = [
+  { id: 'arquitetura', rot: 'Arquitetura' },
+  { id: 'fluxos', rot: 'Fluxos', n: () => fluxos.length },
+  { id: 'gargalos', rot: 'Gargalos', n: () => gargalos.length, crit: () => gargalos.some(g => g.severidade === 'alta') },
+  { id: 'escala', rot: 'Escala' },
+  { id: 'futuro', rot: 'Futuro', n: () => mudancas.length },
+];
+function renderLentes() {
+  const l = $('#lentes'); l.replaceChildren();
+  LENTES.forEach((x, i) => {
+    const n = x.n ? x.n() : null;
+    l.append(h('button', { class: 'lente', role: 'tab', 'aria-selected': st.lente === x.id ? 'true' : 'false', title: `${x.rot} (tecla ${i + 1})`, onclick: () => trocarLente(x.id) },
+      icoEl(UI[x.id], 15), h('span', { class: 'rot-l' }, x.rot), n ? h('span', { class: 'qt' + (x.crit && x.crit() ? ' crit' : '') }, n) : null));
+  });
+}
+function trocarLente(id) {
+  if (st.lente === id && !st.sel) return;
+  pararFluxo();
+  st.lente = id; st.sel = null; st.foco = null; st.gAberto = null;
+  if (id !== 'fluxos') st.fluxo = null;
+  st.vb = null;
+  renderLentes(); renderMapa(); renderLegenda(); renderLateral(); salvarHash();
+}
+
+/* ================= legenda ================= */
+function renderLegenda() {
+  const L = $('#legenda'); L.replaceChildren();
+  const it = (cor, txt, cls = '') => h('span', {}, h('i', { class: cls, style: cor ? `background:${cor}` : '' }), txt);
+  if (st.lente === 'arquitetura' || st.lente === 'fluxos') {
+    camadas.filter(k => comps.some(c => c.camada === k.id && !c.mudanca)).forEach(k => L.append(it(corCam(k.id), k.nome)));
+    L.append(it(null, 'síncrono', 'linha'), it(null, 'assíncrono', 'linha trac'));
+    if (comps.some(c => c.externo)) L.append(h('span', {}, h('i', { style: 'border:1.5px dashed var(--ink-3);background:transparent' }), 'externo'));
+  } else if (st.lente === 'gargalos') {
+    L.append(it('var(--crit)', 'alta'), it('var(--warn)', 'média'), it('var(--ink-3)', 'baixa'), h('span', {}, 'partículas lentas = ligação congestionada'));
+  } else if (st.lente === 'escala') {
+    L.append(it('var(--ok)', 'folga'), it('var(--warn)', '60–85% do limite'), it('var(--crit)', 'acima de 85%'), h('span', {}, h('i', { style: 'border:1.5px dashed var(--crit);background:transparent' }), 'ponto único de falha'));
+  } else if (st.lente === 'futuro') {
+    L.append(it('var(--ok)', 'entra'), it('var(--warn)', 'muda'), it('var(--crit)', 'sai'));
+  }
+}
+
+/* ================= painel lateral ================= */
+function renderLateral() {
+  const L = h('div', { class: 'lat-in' }); $('#lateral').replaceChildren(L);
+  if (st.sel && C[st.sel]) return L.append(...detalhe(C[st.sel]));
+  const f = { arquitetura: latArquitetura, fluxos: latFluxos, gargalos: latGargalos, escala: latEscala, futuro: latFuturo }[st.lente];
+  L.append(...f());
+}
+const cab = (tit, sub, ...extra) => h('div', { class: 'lat-cab' }, ...extra, h('h2', {}, tit), sub ? h('p', {}, sub) : null);
+const corpo = (...f) => h('div', { class: 'lat-corpo' }, ...f);
+const chipComp = (id, cls = '') => C[id] ? h('span', { class: 'chip-comp ' + cls, onclick: ev => { ev.stopPropagation(); selecionar(id); }, onmouseenter: () => focarConjunto([id]), onmouseleave: () => focarConjunto(null) }, h('i', { style: `background:${corComp(id)}` }), C[id].nome) : h('span', { class: 'chip-comp' }, id);
+const vazio = (txt, pedido) => h('div', { class: 'vazio' }, txt, pedido ? h('div', { style: 'margin-top:6px' }, 'Peça ao Claude: ', h('code', {}, pedido)) : null);
+
+function latArquitetura() {
+  const blocos = [];
+  if ((resumo.como_funciona || []).length) blocos.push(h('h3', {}, 'Como funciona'), h('ol', { class: 'passos' }, resumo.como_funciona.map(t => h('li', {}, t))));
+  const altas = gargalos.filter(g => g.severidade === 'alta');
+  if (altas.length) blocos.push(h('div', { class: 'destaque', style: 'margin-top:14px', onclick: () => trocarLente('gargalos'), onmouseenter: () => focarConjunto(altas.flatMap(g => g.componentes || [])), onmouseleave: () => focarConjunto(null) },
+    icoEl(UI.alerta, 18), h('div', {}, h('b', {}, `${plural(altas.length, 'gargalo', 'gargalos')} de alta prioridade`), h('span', {}, altas.map(g => g.titulo).join(' · ')))));
+  blocos.push(h('h3', {}, 'Camadas'));
+  const lista = h('div', { class: 'camadas-lista' });
+  camadas.forEach(k => {
+    const ids = comps.filter(c => c.camada === k.id && !c.mudanca).map(c => c.id);
+    if (!ids.length) return;
+    lista.append(h('div', { class: 'cam-item', onmouseenter: () => focarConjunto(ids), onmouseleave: () => focarConjunto(null) },
+      h('i', { style: `background:${corCam(k.id)}` }), h('div', {}, h('b', {}, k.nome), k.descricao ? h('small', {}, k.descricao) : null), h('span', { class: 'qt num' }, ids.length)));
+  });
+  blocos.push(lista);
+  if (ANT) {
+    const atuais = new Set(comps.filter(c => !c.mudanca).map(c => c.id));
+    const antes = new Set(ANT.componentes.map(c => c.id));
+    const novos = [...atuais].filter(x => !antes.has(x)), saiu = ANT.componentes.filter(c => !atuais.has(c.id));
+    const gAnt = new Set(ANT.gargalos.map(g => g.id)), gAt = new Set(gargalos.map(g => g.id));
+    const gRes = ANT.gargalos.filter(g => !gAt.has(g.id)), gNov = gargalos.filter(g => !gAnt.has(g.id));
+    blocos.push(h('h3', {}, `Desde a análise de ${dataBR(ANT.data)}`));
+    if (!novos.length && !saiu.length && !gRes.length && !gNov.length) blocos.push(h('p', { class: 'mudou' }, 'Nenhuma mudança de componentes ou gargalos.'));
+    else blocos.push(h('div', { class: 'mudou' },
+      novos.length ? h('div', {}, h('span', { class: 'pill ok' }, `+${novos.length}`), ' ', novos.map(id => chipComp(id))) : null,
+      saiu.length ? h('div', {}, h('span', { class: 'pill alta' }, `−${saiu.length}`), ' ', saiu.map(c => h('span', { class: 'chip-comp sai' }, c.nome))) : null,
+      gRes.length ? h('div', {}, h('span', { class: 'pill ok' }, 'resolvido'), ' ', gRes.map(g => g.titulo).join(' · ')) : null,
+      gNov.length ? h('div', {}, h('span', { class: 'pill media' }, 'gargalo novo'), ' ', gNov.map(g => g.titulo).join(' · ')) : null));
+  }
+  return [cab('Visão geral', 'Passe o mouse sobre um componente para ver as ligações; clique para os detalhes.'), corpo(...blocos)];
+}
+
+function latFluxos() {
+  if (!fluxos.length) return [cab('Fluxos', 'Caminho de uma operação pelos componentes.'), corpo(vazio('Nenhum fluxo descrito ainda.', 'adiciona o fluxo de <operação> no painel de arquitetura'))];
+  if (!st.fluxo) {
+    return [cab('Fluxos', 'Escolha uma operação para ver o caminho passo a passo.'), corpo(...fluxos.map(f => {
+      const cadeia = []; (f.passos || []).forEach(p => [p.de, p.para, p.em].forEach(x => { if (x && C[x] && cadeia[cadeia.length - 1] !== x) cadeia.push(x); }));
+      return h('div', { class: 'card clicavel', onclick: () => abrirFluxo(f.id), onmouseenter: () => focarConjunto(cadeia), onmouseleave: () => focarConjunto(null) },
+        h('div', { class: 'linha-topo' }, icoEl(UI.fluxos, 15), h('h4', {}, f.nome), h('span', { class: 'pill neutra', style: 'margin-left:auto' }, plural((f.passos || []).length, 'passo', 'passos'))),
+        f.gatilho ? h('p', {}, f.gatilho) : null,
+        h('p', { style: 'font-size:12px;color:var(--ink-3);margin-top:6px' }, cadeia.map(id => C[id].nome).join('  →  ')));
+    }))];
+  }
+  const f = st.fluxo, n = f.passos.length;
+  const ctrl = h('div', { class: 'player' },
+    h('button', { title: 'Do início', onclick: () => irPasso(0), html: ico(UI.inicio, 15) }),
+    h('button', { title: 'Passo anterior (←)', onclick: () => irPasso(Math.max(0, st.passo - 1)), html: ico(UI.ant, 15) }),
+    h('button', { class: 'play', title: 'Tocar/pausar (espaço)', onclick: alternarPlay, html: ico(st.tocando ? UI.pausa : UI.play, 15) }),
+    h('button', { title: 'Próximo passo (→)', onclick: () => irPasso(Math.min(n - 1, st.passo + 1)), html: ico(UI.prox, 15) }),
+    h('span', { class: 'prog num' }, `Passo ${st.passo + 1} de ${n}`));
+  const etapas = h('ol', { class: 'etapas' }, f.passos.map((p, i) => h('li', { class: i < st.passo ? 'feito' : i === st.passo ? 'atual' : '', onclick: () => { pausar(); irPasso(i); } },
+    h('span', { class: 'n' }, i + 1),
+    h('div', {}, p.texto, h('span', { class: 'de-para' }, p.em ? `em ${C[p.em]?.nome || p.em}` : `${C[p.de]?.nome || p.de} → ${C[p.para]?.nome || p.para}`)),
+    p.tempo ? h('span', { class: 't' }, p.tempo) : null)));
+  return [cab(f.nome, f.gatilho || '', h('button', { class: 'voltar', onclick: () => { pararFluxo(); st.fluxo = null; renderMapa(); renderLateral(); salvarHash(); }, html: ico(UI.voltar, 14) + ' Todos os fluxos' })),
+    corpo(ctrl, h('div', { class: 'barra-prog' }, h('i', { style: `width:${(st.passo + 1) / n * 100}%` })), etapas,
+      f.observacao ? h('p', { style: 'margin-top:12px;font-size:12.5px;color:var(--ink-3)' }, f.observacao) : null)];
+}
+
+function latGargalos() {
+  if (!gargalos.length) return [cab('Gargalos', 'Onde o sistema perde tempo, trava ou depende de um ponto só.'), corpo(vazio('Nenhum gargalo mapeado.', 'analisa os gargalos no painel de arquitetura'))];
+  const ord = [...gargalos].sort((a, b) => (SEV[b.severidade]?.peso || 0) - (SEV[a.severidade]?.peso || 0));
+  const cont = k => gargalos.filter(g => g.severidade === k).length;
+  const res = h('div', { class: 'resumo-sev' }, ['alta', 'media', 'baixa'].filter(k => cont(k)).map(k => h('span', { class: 'pill ' + k }, `${cont(k)} ${SEV[k].rot.toLowerCase()}`)));
+  const cards = ord.map(g => {
+    const aberto = st.gAberto === g.id;
+    const card = h('div', { class: 'card clicavel' + (aberto ? ' aberto' : ''), onclick: () => { st.gAberto = aberto ? null : g.id; renderLateral(); },
+      onmouseenter: () => focarConjunto(g.componentes || []), onmouseleave: () => focarConjunto(null) },
+      h('div', { class: 'linha-topo' }, h('span', { class: 'pill ' + g.severidade }, SEV[g.severidade]?.rot || g.severidade), g.esforco ? h('span', { class: 'pill neutra' }, ESFORCO[g.esforco] || g.esforco) : null),
+      h('h4', {}, g.titulo), g.sintoma ? h('p', {}, g.sintoma) : null);
+    if (aberto) {
+      const dl = h('dl', {});
+      [['Causa', g.causa], ['Impacto', g.impacto], ['O que fazer', g.sugestao]].forEach(([k, v]) => v && dl.append(h('div', { class: 'campo' }, h('dt', {}, k), h('dd', {}, v))));
+      if ((g.evidencia || []).length) dl.append(h('div', { class: 'campo' }, h('dt', {}, 'Onde está no código'), h('dd', {}, g.evidencia.map(e => h('span', { class: 'ev' }, e)))));
+      if ((g.componentes || []).length) dl.append(h('div', { class: 'campo' }, h('dt', {}, 'Componentes'), h('dd', {}, g.componentes.map(id => chipComp(id)))));
+      card.append(dl);
+    }
+    return card;
+  });
+  return [cab('Gargalos', 'Do mais grave para o menos grave. Clique para ver causa, evidência e o que fazer.'), corpo(res, ...cards)];
+}
+
+const pillsFonte = f => !f ? null : typeof f === 'object' ? Object.entries(f).map(([k, v]) => h('span', { class: 'pill neutra' }, `: `)) : h('span', { class: 'pill neutra' }, FONTE[f] || f);
+function latEscala() {
+  const comEsc = comps.filter(c => !c.mudanca && c.escala);
+  const spof = comps.filter(c => !c.mudanca && c.ponto_unico_falha);
+  const blocos = [];
+  if (ESC.resumo) blocos.push(h('p', { style: 'margin:0 0 6px;color:var(--ink-2)' }, ESC.resumo));
+  if (comEsc.length) {
+    blocos.push(h('h3', {}, 'Uso da capacidade'));
+    const ord = [...comEsc].sort((a, b) => (b.escala.uso ?? -1) - (a.escala.uso ?? -1));
+    blocos.push(h('div', { class: 'uso' }, ord.map(c => {
+      const u = c.escala.uso;
+      return h('div', { class: 'uso-item', onclick: () => selecionar(c.id), onmouseenter: () => focarConjunto([c.id]), onmouseleave: () => focarConjunto(null) },
+        h('div', { class: 'l1' }, h('b', {}, c.nome), u != null ? h('span', { class: 'num', style: `color:${corUso(u)};font-weight:650` }, `${Math.round(u * 100)}%`) : null),
+        u != null ? h('div', { class: 'medidor' }, h('i', { style: `width:${Math.max(2, u * 100)}%;background:${corUso(u)}` })) : null,
+        h('div', { class: 'l2' }, c.escala.carga ? h('span', {}, c.escala.carga) : null, c.escala.limite ? h('span', {}, `· limite ${c.escala.limite}`) : null, pillsFonte(c.escala.fonte)));
+    })));
+  }
+  if (spof.length) {
+    blocos.push(h('h3', {}, 'Pontos únicos de falha'));
+    blocos.push(h('ul', { class: 'lista-simples' }, spof.map(c => h('li', { class: 'clic', onclick: () => selecionar(c.id), onmouseenter: () => focarConjunto([c.id]), onmouseleave: () => focarConjunto(null) }, h('b', {}, c.nome), h('span', { class: 'dir' }, c.ponto_unico_falha === true ? '' : c.ponto_unico_falha)))));
+  }
+  if ((ESC.se_dobrar || []).length) { blocos.push(h('h3', {}, 'Se o volume dobrar'), h('ul', { class: 'marcadores' }, ESC.se_dobrar.map(t => h('li', {}, t)))); }
+  if (!blocos.length) blocos.push(vazio('Sem dados de escala ainda.', 'estima a escala no painel de arquitetura'));
+  return [cab('Escala', 'Carga atual, limite de cada peça e o que quebra primeiro se crescer.'), corpo(...blocos)];
+}
+
+function latFuturo() {
+  if (!mudancas.length) return [cab('Futuro', 'Mudanças planejadas desenhadas sobre o mapa atual.'), corpo(vazio('Nenhuma mudança registrada.', 'adiciona ao painel de arquitetura a mudança: <descrição>'))];
+  const seg = h('div', { class: 'seg', style: 'margin-top:10px' },
+    ['hoje', 'depois'].map(k => h('button', { 'aria-pressed': st.futuro === k ? 'true' : 'false', onclick: () => { st.futuro = k; st.vb = null; renderMapa(); renderLateral(); } }, k === 'hoje' ? 'Hoje' : 'Com as mudanças')));
+  const cards = mudancas.map(m => {
+    const on = st.mud.has(m.id);
+    const novos = comps.filter(c => c.mudanca === m.id).map(c => c.id);
+    const afet = [...novos, ...(m.altera || []), ...(m.remove || [])];
+    const [stRot, stCls] = STATUS[m.status] || [m.status || 'Ideia', 'neutra'];
+    const sw = h('button', { class: 'interruptor', role: 'switch', 'aria-checked': on ? 'true' : 'false', 'aria-label': 'Mostrar no mapa', onclick: ev => { ev.stopPropagation(); on ? st.mud.delete(m.id) : st.mud.add(m.id); st.futuro = 'depois'; st.vb = null; renderMapa(); renderLateral(); } });
+    return h('div', { class: 'card', style: on ? '' : 'opacity:.7', onmouseenter: () => futuroAplicado() && on && focarConjunto(afet), onmouseleave: () => focarConjunto(null) },
+      h('div', { class: 'linha-topo' }, h('span', { class: 'pill ' + stCls }, stRot), m.esforco ? h('span', { class: 'pill neutra' }, ESFORCO[m.esforco] || m.esforco) : null, h('span', { style: 'margin-left:auto' }, sw)),
+      h('h4', {}, m.titulo), m.descricao ? h('p', {}, m.descricao) : null,
+      afet.length ? h('div', { style: 'margin-top:6px' }, novos.map(id => chipComp(id, 'novo')), (m.altera || []).map(id => chipComp(id, 'muda')), (m.remove || []).map(id => chipComp(id, 'sai'))) : null,
+      m.ganho ? h('div', { class: 'campo' }, h('dt', {}, 'Ganho'), h('dd', {}, m.ganho)) : null,
+      m.risco ? h('div', { class: 'campo' }, h('dt', {}, 'Risco'), h('dd', {}, m.risco)) : null);
+  });
+  return [cab('Futuro', 'Ligue as mudanças para ver o mapa depois delas.', null), corpo(seg, h('div', { style: 'height:10px' }), ...cards)];
+}
+
+function detalhe(c) {
+  const cor = corCam(c.camada);
+  const arqs = COMP_ARQ[c.id] || [];
+  const linhas = arqs.reduce((a, x) => a + x.linhas, 0);
+  const sai = cons.filter(e => e.de === c.id && !e.mudanca), entra = cons.filter(e => e.para === c.id && !e.mudanca);
+  const garg = gargalos.filter(g => (g.componentes || []).includes(c.id));
+  const muds = mudancas.filter(m => (m.altera || []).includes(c.id) || (m.remove || []).includes(c.id) || c.mudanca === m.id);
+  const rotas = M ? M.rotas.filter(r => arqs.some(a => a.caminho === r.arquivo)) : [];
+  const b = [];
+  b.push(h('div', { class: 'det-cab' }, h('div', { class: 'det-ico', style: `background:color-mix(in srgb, ${cor} 14%, transparent);color:${cor}`, html: ico(ICONES[c.tipo] || ICONES.generico, 22) }),
+    h('div', {}, h('h2', {}, c.nome), h('small', {}, `${CAM[c.camada]?.nome || c.camada} · ${rotTipo(c)}${c.externo ? ' · externo' : ''}`))));
+  if (c.resumo) b.push(h('p', { style: 'margin:12px 0 0;color:var(--ink-2)' }, c.resumo));
+  const meta = [];
+  if (c.tecnologia) meta.push(['Tecnologia', c.tecnologia]);
+  if (arqs.length) meta.push(['Código', `${plural(arqs.length, 'arquivo', 'arquivos')} · ${fmt(linhas)} linhas`]);
+  if (c.escala?.carga) meta.push(['Carga', c.escala.carga]);
+  if (c.escala?.limite) meta.push(['Limite', c.escala.limite]);
+  if (c.ponto_unico_falha) meta.push(['Redundância', 'Ponto único de falha']);
+  if (meta.length) b.push(h('div', { class: 'meta-grid' }, meta.map(([k, v]) => h('div', {}, h('small', {}, k), h('b', {}, v)))));
+  if ((c.responsabilidades || []).length) b.push(h('h3', {}, 'Responsabilidades'), h('ul', { class: 'marcadores' }, c.responsabilidades.map(t => h('li', {}, t))));
+  if (sai.length || entra.length) {
+    b.push(h('h3', {}, 'Ligações'));
+    const li = (e, dir) => { const o = dir === 'sai' ? e.para : e.de; return h('li', { class: 'clic', onclick: () => selecionar(o), onmouseenter: () => focarConjunto([c.id, o]), onmouseleave: () => focarConjunto(null) }, h('span', { style: 'color:var(--ink-3);width:14px' }, dir === 'sai' ? '→' : '←'), h('span', {}, h('b', { style: 'font-weight:600;color:var(--ink)' }, C[o]?.nome || o), e.rotulo ? ` · ${e.rotulo}` : ''), e.protocolo ? h('span', { class: 'dir' }, e.protocolo) : null); };
+    b.push(h('ul', { class: 'lista-simples' }, sai.map(e => li(e, 'sai')), entra.map(e => li(e, 'entra'))));
+  }
+  if (garg.length) { b.push(h('h3', {}, 'Gargalos')); garg.forEach(g => b.push(h('div', { class: 'card clicavel', onclick: () => { trocarLente('gargalos'); st.gAberto = g.id; renderLateral(); } }, h('div', { class: 'linha-topo' }, h('span', { class: 'pill ' + g.severidade }, SEV[g.severidade]?.rot)), h('h4', {}, g.titulo), g.sugestao ? h('p', {}, g.sugestao) : null))); }
+  if (muds.length) { b.push(h('h3', {}, 'Mudanças planejadas')); muds.forEach(m => b.push(h('div', { class: 'card clicavel', onclick: () => trocarLente('futuro') }, h('h4', {}, m.titulo), m.descricao ? h('p', {}, m.descricao) : null))); }
+  if (arqs.length) {
+    b.push(h('h3', {}, 'Arquivos'));
+    const mostrar = arqs.slice(0, 10);
+    b.push(h('ul', { class: 'lista-simples' }, mostrar.map(a => h('li', {}, h('span', { class: 'mono', title: a.caminho }, a.caminho), h('span', { class: 'dir num' }, `${fmt(a.linhas)} lin.${a.commits_90d ? ` · ${a.commits_90d}×` : ''}`))),
+      arqs.length > 10 ? h('li', { style: 'color:var(--ink-3)' }, `e mais ${arqs.length - 10}`) : null));
+  }
+  if (rotas.length) {
+    b.push(h('h3', {}, `Rotas (${rotas.length})`));
+    b.push(h('ul', { class: 'lista-simples' }, rotas.slice(0, 14).map(r => h('li', {}, h('span', { class: 'pill neutra', style: 'font-family:var(--mono);font-size:10.5px' }, r.metodos), h('span', { class: 'mono' }, r.caminho), h('span', { class: 'dir mono' }, `${r.arquivo.split('/').pop()}:${r.linha}`))),
+      rotas.length > 14 ? h('li', { style: 'color:var(--ink-3)' }, `e mais ${rotas.length - 14}`) : null));
+  }
+  if ((c.notas || []).length) b.push(h('h3', {}, 'Notas'), h('ul', { class: 'marcadores' }, c.notas.map(t => h('li', {}, t))));
+  const nomeL = LENTES.find(l => l.id === st.lente)?.rot || '';
+  return [h('div', { class: 'lat-cab' }, h('button', { class: 'voltar', onclick: () => selecionar(null), html: ico(UI.voltar, 14) + ` Voltar para ${nomeL} <span style="opacity:.6">(Esc)</span>` })), corpo(...b)];
+}
+
+/* ================= seleção ================= */
+function selecionar(id) {
+  if (id && !C[id]) return;
+  if (id && C[id].mudanca && !(st.cen?.visN.has(id))) { st.lente = 'futuro'; st.futuro = 'depois'; st.mud.add(C[id].mudanca); st.vb = null; renderLentes(); }
+  st.sel = id; st.foco = null;
+  if (st.lente === 'fluxos' && st.fluxo && id) { pararFluxo(); st.fluxo = null; }
+  renderMapa(); renderLateral(); salvarHash();
+}
+
+/* ================= fluxos (animação passo a passo) ================= */
+function abrirFluxo(id) { const f = fluxos.find(x => x.id === id); if (!f || !(f.passos || []).length) return; st.fluxo = f; st.passo = -1; st.sel = null; st.foco = null; renderMapa(); tocar(); salvarHash(); }
+function pararFluxo() { clearTimeout(st.timer); cancelAnimationFrame(st.raf); st.tocando = false; }
+function pausar() { pararFluxo(); if (st.lente === 'fluxos') renderLateral(); }
+function tocar() {
+  if (!st.fluxo) return;
+  if (st.passo >= st.fluxo.passos.length - 1) st.passo = -1;
+  st.tocando = true; avancar();
+}
+function alternarPlay() { st.tocando ? pausar() : tocar(); }
+function avancar() {
+  if (!st.tocando || !st.fluxo) return;
+  irPasso(st.passo + 1, true);
+  const p = st.fluxo.passos[st.passo];
+  const ms = REDUZ ? 2600 : Math.min(5200, Math.max(2200, 1300 + (p.texto || '').length * 32));
+  if (st.passo >= st.fluxo.passos.length - 1) { st.timer = setTimeout(() => { st.tocando = false; renderLateral(); }, ms); return; }
+  st.timer = setTimeout(avancar, ms);
+}
+function irPasso(i, auto) {
+  if (!st.fluxo) return;
+  if (!auto) pararFluxo();
+  st.passo = Math.max(0, Math.min(st.fluxo.passos.length - 1, i));
+  desenharPasso(true); renderLateral();
+}
+function desenharPasso(animar) {
+  const f = st.fluxo, svg = $('#svg'), sobre = $('#sobre');
+  if (!f || !sobre) return;
+  sobre.replaceChildren(); cancelAnimationFrame(st.raf);
+  const envolvidos = new Set(); f.passos.forEach(p => [p.de, p.para, p.em].forEach(x => x && envolvidos.add(x)));
+  const p = f.passos[st.passo]; if (!p) return;
+  const ativos = new Set([p.de, p.para, p.em].filter(Boolean));
+  svg.querySelectorAll('.no').forEach(g => { g.classList.toggle('no-fluxo', envolvidos.has(g.dataset.id)); g.classList.toggle('ativo', ativos.has(g.dataset.id)); });
+  for (let i = 0; i < st.passo; i++) { const q = f.passos[i]; if (q.de && q.para && LAY[q.de] && LAY[q.para]) sobre.append(s('path', { class: 'trilha', d: geom(q.de, q.para) })); }
+  if (p.de && p.para && LAY[p.de] && LAY[p.para]) {
+    const d = geom(p.de, p.para);
+    const tr = s('path', { class: 'trilha atual', d, 'marker-end': 'url(#seta-hi)' });
+    sobre.append(tr);
+    const halo = s('circle', { class: 'token-halo', r: 11 }), tok = s('circle', { class: 'token', r: 5.5 });
+    sobre.append(halo, tok);
+    const L = tr.getTotalLength(), t0 = performance.now(), dur = animar && !REDUZ ? 1100 : 0;
+    const passo = now => {
+      const k = dur ? Math.min(1, (now - t0) / dur) : 1, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+      const pt = tr.getPointAtLength(L * e);
+      tok.setAttribute('cx', pt.x); tok.setAttribute('cy', pt.y); halo.setAttribute('cx', pt.x); halo.setAttribute('cy', pt.y);
+      if (k < 1) st.raf = requestAnimationFrame(passo);
+    };
+    st.raf = requestAnimationFrame(passo);
+    const m = tr.getPointAtLength(L / 2);
+    if (p.rotulo) rotuloEm(sobre, m.x, m.y, p.rotulo);
+  }
+}
+function rotuloEm(g, x, y, txt) {
+  canvas.font = '400 11px Segoe UI'; const w = canvas.measureText(txt).width + 14;
+  g.append(s('rect', { class: 'rot-ar-fundo', x: x - w / 2, y: y - 10, width: w, height: 20, rx: 6 }), s('text', { class: 'rot-ar', x, y: y + 4, 'text-anchor': 'middle' }, txt));
+}
+
+/* ================= estrutura: barra de linguagens, treemap, hotspots ================= */
+function renderEstrutura() {
+  if (!M) { $('#estrutura').replaceChildren(h('div', { class: 'vazio' }, 'Métricas do código não coletadas. Rode ', h('code', {}, 'coletar_metricas.py'), ' e gere o painel de novo.')); return; }
+  const t = M.totais;
+  const cobTxt = COB && COB.total ? ` · ${pct(COB.mapeadas, COB.total)}% das linhas ligadas a um componente do mapa` : '';
+  $('#est-sub').textContent = `${fmt(t.arquivos)} arquivos · ${fmt(t.linhas)} linhas (sem linhas em branco)${cobTxt}. Clique numa pasta para entrar; num arquivo para ver o componente.`;
+  const ling = Object.entries(t.por_linguagem);
+  $('#lingua').replaceChildren(
+    h('div', { class: 'barra' }, ling.map(([l, n]) => h('i', { style: `width:${n / t.linhas * 100}%;background:${LING_COR[l] || '#8a8f98'}`, title: `${l}: ${fmt(n)} linhas` }))),
+    h('div', { class: 'leg' }, ling.map(([l, n]) => h('span', {}, h('i', { style: `background:${LING_COR[l] || '#8a8f98'}` }), l, h('small', { class: 'num' }, `${pct(n, t.linhas)}%`)))));
+  const modo = $('#tm-modo'); modo.replaceChildren(...[['componente', 'Por componente'], ['mudancas', 'Mais alterados (90 dias)']].map(([k, r]) =>
+    h('button', { 'aria-pressed': st.tmModo === k ? 'true' : 'false', onclick: () => { st.tmModo = k; renderEstrutura(); } }, r)));
+  renderTreemap(); renderHotspots();
+}
+const churn = {}; let maxChurn = 1;
+if (M) { M.arquivos.forEach(a => { churn[a.caminho] = a.commits_90d || 0; maxChurn = Math.max(maxChurn, a.commits_90d || 0); }); }
+function compDominante(no) {
+  if (!no.filhos) return ARQ_COMP[no.caminho] || null;
+  const soma = {};
+  const andar = n => { if (n.filhos) n.filhos.forEach(andar); else { const c = ARQ_COMP[n.caminho]; if (c) soma[c] = (soma[c] || 0) + n.linhas; } };
+  andar(no);
+  const top = Object.entries(soma).sort((a, b) => b[1] - a[1])[0];
+  return top && top[1] / no.linhas > .4 ? top[0] : null;
+}
+function churnNo(no) { if (!no.filhos) return churn[no.caminho] || 0; return no.filhos.reduce((a, f) => a + churnNo(f), 0); }
+function corBloco(no) {
+  if (st.tmModo === 'mudancas') {
+    const c = churnNo(no), k = Math.min(1, no.filhos ? c / (maxChurn * 3) : c / maxChurn);
+    return { bg: `color-mix(in srgb, var(--warn) ${Math.round(6 + k * 62)}%, var(--surface))`, bl: c ? 'var(--warn)' : 'var(--line-2)' };
+  }
+  const id = compDominante(no);
+  if (!id) return { bg: 'var(--surface-2)', bl: 'var(--line-2)' };
+  const cor = corComp(id);
+  return { bg: `color-mix(in srgb, ${cor} 16%, var(--surface))`, bl: cor };
+}
+function squarify(itens, x, y, w, hh) {
+  const out = []; const tot = itens.reduce((a, i) => a + i.v, 0); if (!tot || w <= 0 || hh <= 0) return out;
+  let resto = itens.map(i => ({ ...i, a: i.v * (w * hh) / tot }));
+  const pior = (row, l) => { const s_ = row.reduce((a, r) => a + r.a, 0), mx = Math.max(...row.map(r => r.a)), mn = Math.min(...row.map(r => r.a)); return Math.max(l * l * mx / (s_ * s_), (s_ * s_) / (l * l * mn)); };
+  while (resto.length) {
+    const l = Math.min(w, hh); let row = [resto[0]], i = 1, pv = pior(row, l);
+    while (i < resto.length) { const nr = [...row, resto[i]], pn = pior(nr, l); if (pn <= pv) { row = nr; pv = pn; i++; } else break; }
+    const soma = row.reduce((a, r) => a + r.a, 0);
+    if (w >= hh) { const cw = soma / hh; let yy = y; row.forEach(r => { const rh = r.a / cw; out.push({ ...r, x, y: yy, w: cw, h: rh }); yy += rh; }); x += cw; w -= cw; }
+    else { const ch = soma / w; let xx = x; row.forEach(r => { const rw = r.a / ch; out.push({ ...r, x: xx, y, w: rw, h: ch }); xx += rw; }); y += ch; hh -= ch; }
+    resto = resto.slice(row.length);
+  }
+  return out;
+}
+function renderTreemap() {
+  const tm = $('#treemap'); tm.replaceChildren();
+  const raiz = st.tmRaiz; if (!raiz) return;
+  const W = tm.clientWidth, H = tm.clientHeight, G = 3;
+  // migalhas
+  const mig = $('#migalhas'); mig.replaceChildren();
+  const partes = raiz.caminho ? raiz.caminho.split('/') : [];
+  mig.append(partes.length ? h('button', { onclick: () => irPasta('') }, projeto.nome || 'raiz') : h('span', { class: 'atual' }, projeto.nome || 'raiz'));
+  partes.forEach((p, i) => { mig.append(h('span', {}, '/')); const cam = partes.slice(0, i + 1).join('/'); mig.append(i === partes.length - 1 ? h('span', { class: 'atual' }, p) : h('button', { onclick: () => irPasta(cam) }, p)); });
+  const filhos = (raiz.filhos || []).filter(f => f.linhas > 0).map(f => ({ no: f, v: f.linhas }));
+  squarify(filhos, 0, 0, W, H).forEach(r => {
+    const no = r.no;
+    if (no.filhos && r.w > 90 && r.h > 70) {
+      const g = h('div', { class: 'tm-grupo', style: `left:${r.x + G / 2}px;top:${r.y + G / 2}px;width:${r.w - G}px;height:${r.h - G}px` },
+        h('div', { class: 'tm-rot', onclick: () => irPasta(no.caminho), title: 'Entrar na pasta' }, `${no.nome}/  `, h('span', { style: 'font-weight:400;color:var(--ink-3)' }, `${fmt(no.linhas)} linhas`)));
+      const sub = no.filhos.filter(f => f.linhas > 0).map(f => ({ no: f, v: f.linhas }));
+      squarify(sub, 0, 22, r.w - G, r.h - G - 22).forEach(q => g.append(bloco(q, 2)));
+      tm.append(g);
+    } else tm.append(bloco({ ...r, x: r.x + G / 2, y: r.y + G / 2, w: r.w - G, h: r.h - G }, 0));
+  });
+}
+function bloco(r, gap) {
+  const no = r.no, cor = corBloco(no);
+  const el = h('div', { class: 'tm-bloco' + (no.filhos ? ' pasta' : ''), style: `left:${r.x + gap / 2}px;top:${r.y + gap / 2}px;width:${Math.max(0, r.w - gap)}px;height:${Math.max(0, r.h - gap)}px;background:${cor.bg};--bl:${cor.bl}` });
+  if (r.w > 46 && r.h > 20) el.append(h('span', {}, no.nome));
+  if (r.w > 60 && r.h > 38) el.append(h('small', { class: 'num' }, `${fmt(no.linhas)} lin.`));
+  const comp = compDominante(no), ch = churnNo(no);
+  el.addEventListener('mousemove', ev => dica(ev, `<b>${esc(no.caminho)}${no.filhos ? '/' : ''}</b>${fmt(no.linhas)} linhas · ${pct(no.linhas, M.totais.linhas)}% do total<small>${ch ? `${ch} alterações em 90 dias` : 'sem alterações em 90 dias'}${comp ? ' · ' + esc(C[comp]?.nome || comp) : ''}</small>`));
+  el.addEventListener('mouseleave', semDica);
+  el.addEventListener('click', () => { semDica(); if (no.filhos) irPasta(no.caminho); else if (comp) { selecionar(comp); $('.palco').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
+  return el;
+}
+function irPasta(cam) {
+  let no = M.arvore;
+  if (cam) for (const p of cam.split('/')) { no = (no.filhos || []).find(f => f.nome === p) || no; }
+  st.tmRaiz = no; renderTreemap();
+}
+function renderHotspots() {
+  const ol = $('#hot'); ol.replaceChildren();
+  const temGit = !!(M.git && M.git.commits_90d);
+  const maxL = Math.max(1, ...M.arquivos.map(a => a.linhas));
+  const lista = M.arquivos.map(a => ({ ...a, score: temGit ? (a.linhas / maxL) * ((a.commits_90d || 0) / maxChurn) : a.linhas / maxL })).filter(a => a.score > 0).sort((a, b) => b.score - a.score).slice(0, 8);
+  $('#hot-sub').textContent = temGit ? 'Grandes e alterados com frequência: onde um erro tem mais chance de aparecer e onde vale refatorar primeiro.' : 'Maiores arquivos (sem histórico git para medir frequência de mudança).';
+  const maxS = lista[0]?.score || 1;
+  lista.forEach((a, i) => {
+    const comp = ARQ_COMP[a.caminho];
+    ol.append(h('li', { onclick: () => { if (comp) { selecionar(comp); $('.palco').scrollIntoView({ behavior: 'smooth' }); } }, title: a.caminho },
+      h('div', { class: 'cam' }, h('b', {}, i + 1), h('span', {}, a.caminho)),
+      h('div', { class: 'info' }, h('span', { class: 'mini' }, h('i', { style: `width:${a.score / maxS * 100}%` })), h('span', { class: 'num' }, `${fmt(a.linhas)} lin.`), temGit ? h('span', { class: 'num' }, `${a.commits_90d}× em 90 d`) : null, comp ? chipComp(comp) : null)));
+  });
+}
+
+/* ================= busca ================= */
+(function busca() {
+  const inp = $('#busca'), ul = $('#busca-res'); let res = [], i = 0;
+  const mostrar = () => {
+    const q = inp.value.trim().toLowerCase();
+    if (!q) { ul.classList.remove('aberta'); return; }
+    res = comps.filter(c => [c.nome, c.id, c.tecnologia, ...(c.arquivos || [])].join(' ').toLowerCase().includes(q)).slice(0, 8); i = 0;
+    ul.replaceChildren(...(res.length ? res.map((c, k) => h('li', { role: 'option', 'aria-selected': k === i ? 'true' : 'false', onmousedown: ev => { ev.preventDefault(); escolher(c.id); } },
+      h('span', { style: `width:8px;height:8px;border-radius:2px;background:${corComp(c.id)}` }), c.nome, h('small', {}, c.mudanca ? 'futuro' : CAM[c.camada]?.nome || ''))) : [h('li', { style: 'color:var(--ink-3)' }, 'Nada encontrado')]));
+    ul.classList.add('aberta');
+  };
+  const escolher = id => { inp.value = ''; ul.classList.remove('aberta'); inp.blur(); selecionar(id); };
+  inp.addEventListener('input', mostrar);
+  inp.addEventListener('blur', () => setTimeout(() => ul.classList.remove('aberta'), 120));
+  inp.addEventListener('keydown', e => {
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); i = (i + (e.key === 'ArrowDown' ? 1 : -1) + res.length) % Math.max(1, res.length); [...ul.children].forEach((li, k) => li.setAttribute('aria-selected', k === i ? 'true' : 'false')); }
+    if (e.key === 'Enter' && res[i]) escolher(res[i].id);
+    if (e.key === 'Escape') { inp.value = ''; ul.classList.remove('aberta'); inp.blur(); }
+  });
+})();
+
+/* ================= teclado, tema, animação, hash ================= */
+document.addEventListener('keydown', e => {
+  if (e.target.matches('input,textarea')) return;
+  if (e.key === '/') { e.preventDefault(); $('#busca').focus(); return; }
+  if (e.key === 'Escape') { if (st.sel) selecionar(null); else if (st.fluxo) { pararFluxo(); st.fluxo = null; renderMapa(); renderLateral(); } return; }
+  if (/^[1-5]$/.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) { trocarLente(LENTES[+e.key - 1].id); return; }
+  if (st.lente === 'fluxos' && st.fluxo) {
+    if (e.key === ' ') { e.preventDefault(); alternarPlay(); }
+    if (e.key === 'ArrowRight') irPasso(st.passo + 1);
+    if (e.key === 'ArrowLeft') irPasso(st.passo - 1);
+  }
+});
+const TEMAS = ['auto', 'claro', 'escuro'];
+let tema = localStorage.getItem('painel-arq-tema') || 'auto';
+const mq = matchMedia('(prefers-color-scheme: dark)');
+function aplicarTema() { document.documentElement.dataset.tema = tema === 'auto' ? (mq.matches ? 'escuro' : 'claro') : tema; }
+function pintarBotaoTema() { const b = $('#b-tema'); if (b) b.innerHTML = ico(tema === 'auto' ? UI.auto : tema === 'claro' ? UI.sol : UI.lua, 16) + `<span style="font-size:12px">${tema === 'auto' ? 'Auto' : tema === 'claro' ? 'Claro' : 'Escuro'}</span>`; }
+function trocarTema() { tema = TEMAS[(TEMAS.indexOf(tema) + 1) % 3]; localStorage.setItem('painel-arq-tema', tema); aplicarTema(); pintarBotaoTema(); renderEstrutura(); }
+mq.addEventListener('change', () => { if (tema === 'auto') aplicarTema(); });
+function pintarAnim() { const b = $('#b-anim'); b.setAttribute('aria-pressed', st.anim ? 'true' : 'false'); b.innerHTML = ico(UI.onda, 16) + `<span style="font-size:12px">${st.anim ? 'Tráfego' : 'Parado'}</span>`; }
+$('#b-anim').onclick = () => { st.anim = !st.anim; pintarAnim(); renderMapa(); };
+function salvarHash() {
+  const p = new URLSearchParams(); p.set('lente', st.lente); if (st.sel) p.set('sel', st.sel); if (st.fluxo) p.set('fluxo', st.fluxo.id);
+  history.replaceState(null, '', '#' + p.toString());
+}
+function lerHash() {
+  const p = new URLSearchParams(location.hash.slice(1));
+  if (LENTES.some(l => l.id === p.get('lente'))) st.lente = p.get('lente');
+  if (C[p.get('sel')]) st.sel = p.get('sel');
+  const f = fluxos.find(x => x.id === p.get('fluxo')); if (f && st.lente === 'fluxos') { st.fluxo = f; st.passo = 0; }
+}
+function renderRodape() {
+  const r = $('#rodape'); r.replaceChildren(
+    h('span', {}, 'Fonte: ', h('code', {}, 'docs/arquitetura/arquitetura.json'), M ? ` · métricas de ${dataBR(M.gerado_em)} ${M.gerado_em.slice(11, 16)}` : ''),
+    h('span', {}, 'Teclas: 1–5 lentes · / busca · Esc fecha · ← → passos do fluxo'));
+}
+let rz; addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { renderTreemap(); }, 150); });
+
+/* ================= início ================= */
+aplicarTema(); lerHash(); calcularLayout();
+renderTopo(); renderKpis(); renderLentes(); pintarAnim(); renderMapa(); renderLegenda(); renderLateral(); renderEstrutura(); renderRodape();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1134 @@
+{
+ "gerado_em": "2026-12-08",
+ "projeto": {
+  "nome": "Pedidos por e-mail",
+  "descricao": "Lê a caixa de e-mail em que os clientes de uma transportadora pedem coleta, monta a programação de carga com os códigos do ERP e deixa o operador conferir antes de gravar. Telas irmãs: Veículos, Encaixe e Mapa da frota.",
+  "stack": [
+   "Python",
+   "Flask + Waitress (8 threads)",
+   "JavaScript sem framework + Leaflet",
+   "SQLite",
+   "pyodbc + SQL Server (ERP)",
+   "Gmail API (só leitura)",
+   "Gemini no Vertex AI (API)",
+   "OSRM",
+   "pytest + GitHub Actions"
+  ],
+  "portas": [
+   {
+    "porta": 8000,
+    "uso": "padrão de PORTA, bind em 0.0.0.0 (rede local)"
+   }
+  ],
+  "entrypoints": [
+   {
+    "arquivo": "app.py",
+    "uso": "servidor + thread de captura do Gmail"
+   },
+   {
+    "arquivo": "demo.py",
+    "uso": "modo demonstração com SQLite temporário e dados fictícios"
+   },
+   {
+    "arquivo": "usuarios.py",
+    "uso": "CLI do cadastro de operadores"
+   },
+   {
+    "arquivo": "ferramentas/consulta_db.py",
+    "uso": "consulta só leitura ao ERP"
+   }
+  ]
+ },
+ "resumo": {
+  "frase": "Sistema web que lê os e-mails de pedido de coleta, extrai as cargas (extrator de layout fixo ou API do Gemini), traduz o texto do cliente para os códigos do ERP e grava a programação só depois da conferência do operador.",
+  "como_funciona": [
+   "Uma thread consulta a caixa pela Gmail API a cada 180 s; só passa remetente cadastrado e aprovado em SPF/DKIM. O operador também pode enviar .eml, PDF ou planilha pela tela.",
+   "Até 3 threads de leitura extraem as cargas: extrator determinístico para layout conhecido; o resto vai à API do Gemini, com saída presa a um schema e o e-mail marcado como dado.",
+   "O de-para resolve cada campo pelo que o operador já confirmou, pelo CNPJ e pelo histórico de 18 meses do cliente no ERP; cada valor leva origem e confiança, e a proposta fica no SQLite.",
+   "Na conferência, o operador revisa os campos e clica em Cadastrar: PC, itens e, com placa, a PV entram numa transação no ERP (numeração MAX+1 sob UPDLOCK). Com MODO_SIMULACAO=1, só mostra o que seria gravado.",
+   "Com o aviso marcado, uma trigger do ERP põe a PV na fila do bot de WhatsApp; Veículos, Encaixe e Mapa leem o ERP com cache compartilhado."
+  ]
+ },
+ "camadas": [
+  {
+   "id": "usuarios",
+   "nome": "Quem usa e opera",
+   "descricao": "clientes, operadores, TV e ferramentas"
+  },
+  {
+   "id": "entrada",
+   "nome": "Entrada",
+   "descricao": "telas no navegador e o app Flask"
+  },
+  {
+   "id": "app",
+   "nome": "Regras de negócio",
+   "descricao": "extração, de-para, gravação, frota e mapa"
+  },
+  {
+   "id": "servicos",
+   "nome": "Segundo plano e cache"
+  },
+  {
+   "id": "dados",
+   "nome": "Dados e sistemas externos"
+  }
+ ],
+ "componentes": [
+  {
+   "id": "clientes",
+   "nome": "Clientes",
+   "camada": "usuarios",
+   "tipo": "equipe",
+   "tecnologia": "e-mail: texto, tabela, PDF, planilha",
+   "resumo": "Pedem coleta por e-mail, cada um num formato; às vezes várias ordens de transporte na mesma mensagem.",
+   "externo": true
+  },
+  {
+   "id": "operador",
+   "nome": "Operador",
+   "camada": "usuarios",
+   "tipo": "pessoa",
+   "tecnologia": "Operacional · login por usuário",
+   "resumo": "Confere a proposta campo a campo, cadastra no ERP, escolhe veículo no Encaixe e acompanha a frota no Mapa."
+  },
+  {
+   "id": "tv-mapa",
+   "nome": "TV do mapa",
+   "camada": "usuarios",
+   "tipo": "tela",
+   "tecnologia": "/mapa com MAPA_TV_TOKEN",
+   "resumo": "Mapa da frota em tela fixa, sem login de usuário: gira painéis a cada 20 s e recarrega às 04h."
+  },
+  {
+   "id": "ferramentas",
+   "nome": "CLI e demonstração",
+   "camada": "usuarios",
+   "tipo": "config",
+   "tecnologia": "usuarios.py · consulta_db.py · demo.py",
+   "resumo": "Cadastro de operadores pela linha de comando, consulta só leitura ao ERP (SELECT/WITH, ROLLBACK, timeout 60 s) e modo demonstração com SQLite temporário, Gmail/IA desligados e ERP simulado.",
+   "arquivos": [
+    "usuarios.py",
+    "ferramentas/",
+    "demo.py",
+    "iniciar.bat"
+   ]
+  },
+  {
+   "id": "testes",
+   "nome": "Testes (pytest + CI)",
+   "camada": "usuarios",
+   "tipo": "modulo",
+   "tecnologia": "pytest · GitHub Actions (Windows)",
+   "resumo": "Extratores, filtros de conversa, fluxo de entrada até a gravação com conexão falsa, Veículos/PV, Encaixe, mapa e cache, ordem de coleta, tela, usuários e demo; sem ERP, Gmail ou IA reais.",
+   "arquivos": [
+    "tests/"
+   ]
+  },
+  {
+   "id": "telas",
+   "nome": "Telas no navegador",
+   "camada": "entrada",
+   "tipo": "navegador",
+   "tecnologia": "Jinja + JS sem framework + Leaflet",
+   "resumo": "Fila, conferência com o trecho do e-mail de cada campo, Veículos, Encaixe, Mapa e relatório do mapa. Atualizam por polling: fila 30 s, Veículos 30 s, Encaixe 60 s, frota 60 s.",
+   "arquivos": [
+    "templates/",
+    "static/app.js",
+    "static/app.css",
+    "static/mapa.js",
+    "static/mapa.css",
+    "static/vendor/"
+   ]
+  },
+  {
+   "id": "app-flask",
+   "nome": "App Flask",
+   "camada": "entrada",
+   "tipo": "servidor",
+   "tecnologia": "Flask + Waitress :8000, 8 threads",
+   "resumo": "42 rotas: telas, API JSON, login com sessão e marca da senha, CSRF por cabeçalho, upload, cadastro, PV, mapa e /saude. Sobe a thread do Gmail no mesmo processo.",
+   "responsabilidades": [
+    "Trava: gravar num banco que não termina em _teste exige GRAVAR_EM_PRODUCAO=1",
+    "Reserva atômica da carga (pendente → gravando) antes de gravar",
+    "Sessões ativas só em memória (/_painel/sessoes, só da própria máquina)",
+    "Visão da conferência e da fila em funções puras (tela.py)"
+   ],
+   "arquivos": [
+    "app.py",
+    "tela.py",
+    "sessoes_ativas.py"
+   ],
+   "escala": {
+    "carga": "operadores do Operacional e a TV, com polling de 30 a 60 s por aba aberta",
+    "limite": "8 threads do Waitress, um processo",
+    "fonte": {
+     "carga": "estimado",
+     "limite": "codigo"
+    }
+   },
+   "ponto_unico_falha": "um processo só: telas, captura do Gmail e leituras de IA param juntos"
+  },
+  {
+   "id": "processador",
+   "nome": "Processador",
+   "camada": "app",
+   "tipo": "modulo",
+   "tecnologia": "threads · LEITURAS_SIMULTANEAS=3",
+   "resumo": "Recebe a mensagem (Gmail ou upload), filtra remetente, SPF/DKIM e assunto, salva como nova e dispara a leitura numa thread; separa e agrupa cargas, monta as propostas e trata respostas na mesma conversa.",
+   "arquivos": [
+    "processamento.py",
+    "entrada.py"
+   ]
+  },
+  {
+   "id": "extratores",
+   "nome": "Extratores fixos",
+   "camada": "app",
+   "tipo": "modulo",
+   "tecnologia": "texto, PDF SAP, planilha",
+   "resumo": "Um extrator determinístico por layout conhecido; o primeiro que reconhece a mensagem fica com ela, senão vai para a IA.",
+   "arquivos": [
+    "extratores/__init__.py",
+    "extratores/alfa_ot.py",
+    "extratores/beta_sap.py",
+    "extratores/delta_xlsx.py",
+    "extratores/modelo.py"
+   ]
+  },
+  {
+   "id": "extrator-ia",
+   "nome": "Extrator com IA",
+   "camada": "app",
+   "tipo": "ia",
+   "tecnologia": "google-genai · schema fixo",
+   "resumo": "Chama a API do Gemini para e-mail sem layout fixo; o modelo só preenche um schema e o texto do e-mail vai marcado como dado. Cache LRU de 200 respostas e uma linha de log por chamada.",
+   "arquivos": [
+    "extratores/ia_livre.py",
+    "ia_extracao.py"
+   ],
+   "escala": {
+    "carga": "~40 e-mails por dia útil (pico de 66); leitura típica de 4,6 s",
+    "limite": "3 leituras simultâneas; timeout de 120 s com até 4 tentativas",
+    "fonte": {
+     "carga": "medido",
+     "limite": "codigo"
+    }
+   }
+  },
+  {
+   "id": "depara",
+   "nome": "De-para",
+   "camada": "app",
+   "tipo": "modulo",
+   "tecnologia": "Resolvedor · só SELECT",
+   "resumo": "Traduz tomador, remetente, destinatário, produto, linha, terminais e frota para códigos do ERP: confirmado antes > CNPJ > histórico de 18 meses do cliente > cadastro geral. Cada campo sai com valor, origem, confiança e candidatos.",
+   "arquivos": [
+    "depara.py"
+   ]
+  },
+  {
+   "id": "programacao",
+   "nome": "Gravação no ERP",
+   "camada": "app",
+   "tipo": "modulo",
+   "tecnologia": "transação PC + itens + PV",
+   "resumo": "Monta a proposta e grava PC, itens e (com placa) PV numa transação, com numeração MAX+1 sob UPDLOCK/HOLDLOCK e nova tentativa se a chave colidir; duplicidade conferida depois da trava. Gera o PDF da ordem de coleta e marca o aviso de WhatsApp.",
+   "arquivos": [
+    "programacao.py",
+    "ordem_coleta.py"
+   ]
+  },
+  {
+   "id": "frota",
+   "nome": "Veículos e Encaixe",
+   "camada": "app",
+   "tipo": "modulo",
+   "tecnologia": "ranking 0–100",
+   "resumo": "Confere placa, motorista e situação das PCs/PVs; o Encaixe dá nota de 0 a 100 a cada veículo candidato a uma carga, com frota, PVs, histórico e janelas de horário de 180 dias de CT-e.",
+   "arquivos": [
+    "veiculo.py",
+    "sugestao.py"
+   ]
+  },
+  {
+   "id": "mapa",
+   "nome": "Mapa da frota",
+   "camada": "app",
+   "tipo": "mapa",
+   "tecnologia": "posições, cercas, OSRM",
+   "resumo": "Status da viagem pela última posição do rastreador, rastro, cercas e rota por estrada; relatório do mapa lido da auditoria local.",
+   "arquivos": [
+    "mapa.py",
+    "relatorio_mapa.py"
+   ]
+  },
+  {
+   "id": "config",
+   "nome": "Configuração",
+   "camada": "app",
+   "tipo": "config",
+   "tecnologia": "processo > .env > arquivo comum",
+   "resumo": "Chaves do ERP, Gmail, Gemini, mapa e modos (simulação, trava de produção); remetentes.json define clientes, domínios, filtros de assunto e regras de tipo de operação.",
+   "arquivos": [
+    "configuracao.py",
+    "remetentes.json",
+    ".env.example"
+   ]
+  },
+  {
+   "id": "captura-gmail",
+   "nome": "Captura do Gmail",
+   "camada": "servicos",
+   "tipo": "job",
+   "tecnologia": "thread · GMAIL_INTERVALO_S=180",
+   "resumo": "Lista até 500 ids do filtro (padrão: caixa de entrada, últimos 3 dias), baixa só os ainda não marcados e entrega ao Processador. Erro numa leitura vai para gmail:ultimo_erro e o próximo ciclo tenta de novo.",
+   "arquivos": [
+    "captura_gmail.py"
+   ],
+   "escala": {
+    "carga": "um ciclo a cada 180 s; até 500 ids conferidos por ciclo",
+    "limite": "um messages.get por e-mail novo; e-mail com defeito é pulado e marcado como erro",
+    "fonte": "codigo"
+   }
+  },
+  {
+   "id": "caches",
+   "nome": "Caches em memória",
+   "camada": "servicos",
+   "tipo": "cache",
+   "tecnologia": "Memoria + CacheCurto",
+   "resumo": "Compartilhados entre usuários: frota e PVs 120 s, histórico 1 h, janelas 12 h, cercas 1 h, coletas 90 s, rastro 60 s, rotas 30 min. Vencido, devolve o valor antigo e relê em segundo plano; invalidado a cada gravação.",
+   "arquivos": [
+    "sugestao.py",
+    "mapa.py",
+    "app.py"
+   ]
+  },
+  {
+   "id": "sqlite",
+   "nome": "SQLite local",
+   "camada": "dados",
+   "tipo": "banco",
+   "tecnologia": "prog_carga.db · RLock global",
+   "resumo": "Mensagens, anexos, cargas e propostas, de-para aprendido, usuários, auditoria e estado da captura. Uma conexão por operação, serializada por um RLock do processo.",
+   "arquivos": [
+    "armazenamento.py"
+   ]
+  },
+  {
+   "id": "erp",
+   "nome": "SQL Server do ERP",
+   "camada": "dados",
+   "tipo": "banco",
+   "tecnologia": "pyodbc · login com permissão mínima",
+   "resumo": "Leitura de cadastros, histórico, frota, rastreador e CT-e; INSERT de PC, itens e PV e UPDATE de placa/aviso. O script de permissões lista exatamente o que o login pode tocar.",
+   "arquivos": [
+    "sql/permissoes.sql"
+   ],
+   "externo": true
+  },
+  {
+   "id": "gmail",
+   "nome": "Gmail API",
+   "camada": "dados",
+   "tipo": "email",
+   "tecnologia": "service account · gmail.readonly",
+   "resumo": "Caixa dedicada aos pedidos; o sistema só lê.",
+   "externo": true
+  },
+  {
+   "id": "gemini",
+   "nome": "Gemini (Vertex AI)",
+   "camada": "dados",
+   "tipo": "ia",
+   "tecnologia": "API de IA generativa",
+   "resumo": "API chamada pelo extrator com IA para transformar texto livre num pedido estruturado.",
+   "externo": true
+  },
+  {
+   "id": "mapas-publicos",
+   "nome": "OSRM + mapa base",
+   "camada": "dados",
+   "tipo": "mapa",
+   "tecnologia": "rota por estrada + fundo de mapa",
+   "resumo": "OSRM público para a rota (até 2 consultas simultâneas, 3 s; falhou = linha reta por 1 min). Fundo de mapa carregado direto pelo navegador.",
+   "externo": true
+  },
+  {
+   "id": "bot-wpp",
+   "nome": "Bot de WhatsApp",
+   "camada": "dados",
+   "tipo": "mensagem",
+   "tecnologia": "outro sistema",
+   "resumo": "Avisa o motorista da PV; acionado por uma trigger do ERP quando o aviso é marcado.",
+   "externo": true
+  },
+  {
+   "id": "fila-reprocessar",
+   "nome": "Reprocesso em fila",
+   "camada": "servicos",
+   "tipo": "fila",
+   "tecnologia": "Processador._disparar",
+   "resumo": "Reprocessar e Remontar viram tarefas do Processador; a tela acompanha pelo mesmo vigia que já usa na leitura nova.",
+   "arquivos": [
+    "processamento.py"
+   ],
+   "mudanca": "m-reprocessar-assincrono"
+  },
+  {
+   "id": "osrm-proprio",
+   "nome": "OSRM próprio",
+   "camada": "dados",
+   "tipo": "mapa",
+   "tecnologia": "OSRM_URL apontando para instância interna",
+   "resumo": "Instância própria do OSRM com o recorte do país; sem limite de uso do servidor público.",
+   "externo": true,
+   "mudanca": "m-osrm-proprio"
+  }
+ ],
+ "conexoes": [
+  {
+   "de": "clientes",
+   "para": "gmail",
+   "rotulo": "e-mail com o pedido",
+   "protocolo": "SMTP",
+   "sincrono": false,
+   "volume": 2
+  },
+  {
+   "de": "operador",
+   "para": "telas",
+   "rotulo": "confere, cadastra, encaixa",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "telas",
+   "para": "app-flask",
+   "rotulo": "páginas + fetch /api/* (polling 30–60 s)",
+   "protocolo": "HTTP",
+   "sincrono": true,
+   "volume": 3
+  },
+  {
+   "de": "tv-mapa",
+   "para": "app-flask",
+   "rotulo": "/mapa com token, frota a cada 60 s",
+   "protocolo": "HTTP",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "tv-mapa",
+   "para": "mapas-publicos",
+   "rotulo": "fundo de mapa",
+   "protocolo": "HTTPS",
+   "sincrono": true,
+   "volume": 1
+  },
+  {
+   "de": "telas",
+   "para": "mapas-publicos",
+   "rotulo": "fundo de mapa",
+   "protocolo": "HTTPS",
+   "sincrono": true,
+   "volume": 1
+  },
+  {
+   "de": "ferramentas",
+   "para": "sqlite",
+   "rotulo": "cadastro de operadores",
+   "sincrono": true,
+   "volume": 1
+  },
+  {
+   "de": "ferramentas",
+   "para": "erp",
+   "rotulo": "consulta só leitura",
+   "protocolo": "ODBC",
+   "sincrono": true,
+   "volume": 1
+  },
+  {
+   "de": "testes",
+   "para": "app-flask",
+   "rotulo": "pytest com conexões falsas",
+   "sincrono": true,
+   "volume": 1
+  },
+  {
+   "de": "config",
+   "para": "app-flask",
+   "rotulo": "chaves, modos, remetentes",
+   "sincrono": true,
+   "volume": 1
+  },
+  {
+   "de": "app-flask",
+   "para": "sqlite",
+   "rotulo": "fila, conferência, login, auditoria",
+   "protocolo": "SQLite",
+   "sincrono": true,
+   "volume": 3
+  },
+  {
+   "de": "app-flask",
+   "para": "processador",
+   "rotulo": "upload, reprocessar, remontar",
+   "sincrono": true,
+   "volume": 1
+  },
+  {
+   "de": "app-flask",
+   "para": "programacao",
+   "rotulo": "cadastrar, gerar PV, WhatsApp",
+   "sincrono": true,
+   "volume": 1
+  },
+  {
+   "de": "app-flask",
+   "para": "frota",
+   "rotulo": "Veículos e Encaixe",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "app-flask",
+   "para": "mapa",
+   "rotulo": "/api/mapa/*",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "app-flask",
+   "para": "caches",
+   "rotulo": "leituras guardadas",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "app-flask",
+   "para": "erp",
+   "rotulo": "buscas da tela, conferência de placa",
+   "protocolo": "ODBC",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "captura-gmail",
+   "para": "gmail",
+   "rotulo": "messages.list / get (raw)",
+   "protocolo": "HTTPS",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "captura-gmail",
+   "para": "sqlite",
+   "rotulo": "estado gmail:<id>",
+   "protocolo": "SQLite",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "captura-gmail",
+   "para": "processador",
+   "rotulo": "receber(em_segundo_plano)",
+   "sincrono": false,
+   "volume": 2
+  },
+  {
+   "de": "processador",
+   "para": "extratores",
+   "rotulo": "layout conhecido",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "extratores",
+   "para": "extrator-ia",
+   "rotulo": "texto livre (reserva)",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "extrator-ia",
+   "para": "gemini",
+   "rotulo": "generate_content com schema",
+   "protocolo": "HTTPS",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "processador",
+   "para": "depara",
+   "rotulo": "Resolvedor",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "processador",
+   "para": "programacao",
+   "rotulo": "montar a proposta",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "processador",
+   "para": "sqlite",
+   "rotulo": "mensagens e cargas",
+   "protocolo": "SQLite",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "depara",
+   "para": "erp",
+   "rotulo": "histórico de 18 meses, cadastros",
+   "protocolo": "ODBC",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "depara",
+   "para": "sqlite",
+   "rotulo": "de-para aprendido",
+   "protocolo": "SQLite",
+   "sincrono": true,
+   "volume": 1
+  },
+  {
+   "de": "programacao",
+   "para": "erp",
+   "rotulo": "INSERT PC + itens + PV (transação)",
+   "protocolo": "ODBC",
+   "sincrono": true,
+   "volume": 1
+  },
+  {
+   "de": "erp",
+   "para": "bot-wpp",
+   "rotulo": "trigger do AVISO_WPP",
+   "sincrono": false,
+   "volume": 1
+  },
+  {
+   "de": "frota",
+   "para": "erp",
+   "rotulo": "frota, PVs, CT-e 180 dias",
+   "protocolo": "ODBC",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "frota",
+   "para": "caches",
+   "rotulo": "Memoria (relê vencido em 2º plano)",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "mapa",
+   "para": "erp",
+   "rotulo": "posições do rastreador, cercas",
+   "protocolo": "ODBC",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "mapa",
+   "para": "mapas-publicos",
+   "rotulo": "rota OSRM (2 vagas, 3 s)",
+   "protocolo": "HTTPS",
+   "sincrono": true,
+   "volume": 1
+  },
+  {
+   "de": "mapa",
+   "para": "caches",
+   "rotulo": "CacheCurto",
+   "sincrono": true,
+   "volume": 2
+  },
+  {
+   "de": "mapa",
+   "para": "sqlite",
+   "rotulo": "relatório lê a auditoria",
+   "protocolo": "SQLite",
+   "sincrono": true,
+   "volume": 1
+  },
+  {
+   "de": "app-flask",
+   "para": "fila-reprocessar",
+   "rotulo": "agenda e responde",
+   "sincrono": false,
+   "volume": 1,
+   "mudanca": "m-reprocessar-assincrono"
+  },
+  {
+   "de": "fila-reprocessar",
+   "para": "processador",
+   "rotulo": "processar em thread",
+   "sincrono": true,
+   "volume": 1,
+   "mudanca": "m-reprocessar-assincrono"
+  },
+  {
+   "de": "mapa",
+   "para": "osrm-proprio",
+   "rotulo": "rota por estrada",
+   "protocolo": "HTTP",
+   "sincrono": true,
+   "volume": 1,
+   "mudanca": "m-osrm-proprio"
+  }
+ ],
+ "fluxos": [
+  {
+   "id": "email-para-proposta",
+   "nome": "Do e-mail à proposta",
+   "gatilho": "Captura do Gmail, a cada 180 s",
+   "passos": [
+    {
+     "de": "clientes",
+     "para": "gmail",
+     "texto": "Cliente envia o pedido de coleta"
+    },
+    {
+     "de": "captura-gmail",
+     "para": "gmail",
+     "texto": "Lista os ids do filtro e baixa os ainda não lidos",
+     "rotulo": "messages.list / get"
+    },
+    {
+     "de": "captura-gmail",
+     "para": "processador",
+     "texto": "Entrega a mensagem e marca o id como lido"
+    },
+    {
+     "em": "processador",
+     "texto": "Confere remetente cadastrado, SPF/DKIM e assunto; salva como nova e abre uma thread"
+    },
+    {
+     "de": "processador",
+     "para": "extratores",
+     "texto": "Tenta o extrator do layout conhecido"
+    },
+    {
+     "de": "extrator-ia",
+     "para": "gemini",
+     "texto": "Sem layout fixo, chama a API do Gemini com schema fixo",
+     "tempo": "~4,6 s típico"
+    },
+    {
+     "de": "processador",
+     "para": "depara",
+     "texto": "Resolve cada campo para o código do ERP"
+    },
+    {
+     "de": "depara",
+     "para": "erp",
+     "texto": "Consulta o histórico de 18 meses do cliente",
+     "rotulo": "SELECT"
+    },
+    {
+     "de": "processador",
+     "para": "sqlite",
+     "texto": "Grava as cargas pendentes e a mensagem como pronta"
+    }
+   ]
+  },
+  {
+   "id": "conferir-cadastrar",
+   "nome": "Conferir e cadastrar no ERP",
+   "gatilho": "Operador abre um e-mail pronto na fila",
+   "passos": [
+    {
+     "de": "operador",
+     "para": "telas",
+     "texto": "Abre a conferência do e-mail"
+    },
+    {
+     "de": "telas",
+     "para": "app-flask",
+     "texto": "Pede a página com as propostas",
+     "rotulo": "GET /mensagem/<id>"
+    },
+    {
+     "de": "app-flask",
+     "para": "sqlite",
+     "texto": "Lê mensagem, anexos e propostas (sem ERP)"
+    },
+    {
+     "de": "telas",
+     "para": "app-flask",
+     "texto": "Confirma os campos e clica em Cadastrar",
+     "rotulo": "POST /cadastrar"
+    },
+    {
+     "de": "app-flask",
+     "para": "sqlite",
+     "texto": "Reserva a carga: pendente → gravando"
+    },
+    {
+     "de": "app-flask",
+     "para": "programacao",
+     "texto": "Monta as linhas de PC, itens e PV"
+    },
+    {
+     "de": "programacao",
+     "para": "erp",
+     "texto": "Numera sob UPDLOCK, confere duplicidade e grava tudo numa transação",
+     "rotulo": "INSERT"
+    },
+    {
+     "de": "app-flask",
+     "para": "sqlite",
+     "texto": "Marca cadastrada, aprende o de-para e audita"
+    },
+    {
+     "de": "erp",
+     "para": "bot-wpp",
+     "texto": "Com o aviso marcado, a trigger põe a PV na fila do bot"
+    }
+   ],
+   "observacao": "Com MODO_SIMULACAO=1 (padrão), o passo de gravação só audita e devolve as linhas que seriam gravadas."
+  },
+  {
+   "id": "encaixe",
+   "nome": "Escolher veículo no Encaixe",
+   "gatilho": "Operador abre o Encaixe de uma carga sem placa",
+   "passos": [
+    {
+     "de": "telas",
+     "para": "app-flask",
+     "texto": "Pede as sugestões da carga",
+     "rotulo": "GET /api/carga/<id>/sugestoes"
+    },
+    {
+     "de": "app-flask",
+     "para": "caches",
+     "texto": "Pega frota, PVs, histórico e janelas guardados"
+    },
+    {
+     "de": "frota",
+     "para": "erp",
+     "texto": "Leitura vencida é refeita em segundo plano; só a primeira espera",
+     "rotulo": "SELECT"
+    },
+    {
+     "em": "frota",
+     "texto": "Calcula a nota de 0 a 100 de cada veículo"
+    },
+    {
+     "de": "telas",
+     "para": "app-flask",
+     "texto": "Operador usa a placa sugerida",
+     "rotulo": "POST /api/carga/<id>/veiculo"
+    }
+   ]
+  },
+  {
+   "id": "mapa-tv",
+   "nome": "Mapa da frota na TV",
+   "gatilho": "TV aberta em /mapa com token",
+   "passos": [
+    {
+     "de": "tv-mapa",
+     "para": "app-flask",
+     "texto": "Abre o mapa com o token da TV",
+     "rotulo": "GET /mapa"
+    },
+    {
+     "de": "tv-mapa",
+     "para": "mapas-publicos",
+     "texto": "Carrega o fundo de mapa"
+    },
+    {
+     "de": "tv-mapa",
+     "para": "app-flask",
+     "texto": "Relê a frota a cada 60 s e as coletas a cada 120 s",
+     "rotulo": "GET /api/mapa/frota"
+    },
+    {
+     "de": "app-flask",
+     "para": "caches",
+     "texto": "Serve do cache compartilhado"
+    },
+    {
+     "de": "mapa",
+     "para": "erp",
+     "texto": "Lê posições do rastreador e cercas quando vence",
+     "rotulo": "SELECT"
+    },
+    {
+     "de": "mapa",
+     "para": "mapas-publicos",
+     "texto": "Pede a rota por estrada (cache de 30 min)",
+     "rotulo": "OSRM",
+     "tempo": "≤ 3 s"
+    }
+   ]
+  },
+  {
+   "id": "reprocessar",
+   "nome": "Reprocessar um e-mail",
+   "gatilho": "Operador clica em Reprocessar (troca de cliente ou leitura com erro)",
+   "passos": [
+    {
+     "de": "telas",
+     "para": "app-flask",
+     "texto": "Pede o reprocessamento",
+     "rotulo": "POST /api/mensagem/<id>/reprocessar"
+    },
+    {
+     "de": "app-flask",
+     "para": "processador",
+     "texto": "Chama processar() dentro da requisição"
+    },
+    {
+     "de": "extrator-ia",
+     "para": "gemini",
+     "texto": "Lê de novo pela API do Gemini",
+     "tempo": "até 120 s × 4 tentativas"
+    },
+    {
+     "de": "depara",
+     "para": "erp",
+     "texto": "Resolve os campos no ERP"
+    },
+    {
+     "de": "processador",
+     "para": "sqlite",
+     "texto": "Substitui as propostas; só então a tela recebe a resposta"
+    }
+   ],
+   "observacao": "Aqui a IA e o ERP ocupam uma das 8 threads do Waitress enquanto o operador espera."
+  }
+ ],
+ "gargalos": [
+  {
+   "id": "carga-presa-gravando",
+   "titulo": "Carga pode ficar presa em \"Gravando…\"",
+   "severidade": "media",
+   "componentes": [
+    "app-flask",
+    "sqlite",
+    "erp"
+   ],
+   "sintoma": "A carga aparece como \"Gravando…\" para sempre e ninguém consegue cadastrá-la pela tela.",
+   "causa": "/cadastrar reserva a carga (pendente → gravando) e só depois abre a conexão com o ERP, fora do try; se a conexão falha, o finally que devolve a carga para pendente não roda. Na subida, nada recupera cargas em gravando.",
+   "impacto": "Falha rara (ERP fora do ar no clique), mas o pedido some da fila de pendentes sem aviso e só volta mexendo no SQLite.",
+   "evidencia": [
+    "app.py:879",
+    "app.py:881",
+    "app.py:883",
+    "app.py:909",
+    "app.py:911",
+    "armazenamento.py:434"
+   ],
+   "sugestao": "Abrir a conexão dentro do try (ou liberar a reserva num except em volta dela) e, na subida, voltar para pendente as cargas em gravando sem código.",
+   "esforco": "P"
+  },
+  {
+   "id": "reprocessar-sincrono",
+   "titulo": "Reprocessar e Remontar chamam IA e ERP dentro da requisição",
+   "severidade": "media",
+   "componentes": [
+    "app-flask",
+    "processador",
+    "extrator-ia"
+   ],
+   "conexoes": [
+    {
+     "de": "app-flask",
+     "para": "processador"
+    }
+   ],
+   "sintoma": "O botão Reprocessar pode deixar a tela esperando enquanto a IA responde; Remontar percorre todas as pendentes no ERP.",
+   "causa": "reprocessar chama PROCESSADOR.processar de forma síncrona (Gemini com timeout de 120 s e até 4 tentativas, mais o ERP); remontar refaz o de-para de todas as cargas pendentes na mesma requisição.",
+   "impacto": "Cada clique segura uma das 8 threads do Waitress; vários ao mesmo tempo atrasam fila, Veículos e Mapa.",
+   "evidencia": [
+    "app.py:1796",
+    "app.py:1806",
+    "processamento.py:290",
+    "ia_extracao.py:62",
+    "ia_extracao.py:64",
+    "app.py:1932"
+   ],
+   "sugestao": "Usar o _disparar do Processador (thread + semáforo) e deixar a tela acompanhar pelo vigia de 3 s que já existe para mensagens em leitura.",
+   "esforco": "P"
+  },
+  {
+   "id": "thread-leitura-morre",
+   "titulo": "Leitura que falha fora do try deixa o e-mail em \"nova\"",
+   "severidade": "media",
+   "componentes": [
+    "processador",
+    "sqlite"
+   ],
+   "sintoma": "E-mail fica como \"lendo\" na fila e a tela consulta a cada 3 s sem terminar.",
+   "causa": "Em processar, a leitura da mensagem do SQLite, o filtro de conversa e a gravação das cargas ficam fora do try; a thread (rodar) tem try/finally sem except. Exceção ali só aparece no log e a mensagem só é retomada quando o processo reinicia.",
+   "impacto": "Falha silenciosa: o pedido não chega ao operador até alguém notar ou reiniciar o serviço.",
+   "evidencia": [
+    "processamento.py:243",
+    "processamento.py:271",
+    "processamento.py:285",
+    "processamento.py:178",
+    "processamento.py:195",
+    "static/app.js:1317"
+   ],
+   "sugestao": "Envolver o corpo inteiro de processar num try que grava status erro com o motivo (o mesmo caminho do except atual).",
+   "esforco": "P"
+  },
+  {
+   "id": "sqlite-serializado",
+   "titulo": "Todo acesso ao SQLite passa por um RLock do processo",
+   "severidade": "media",
+   "componentes": [
+    "sqlite",
+    "app-flask",
+    "captura-gmail",
+    "processador"
+   ],
+   "conexoes": [
+    {
+     "de": "app-flask",
+     "para": "sqlite"
+    }
+   ],
+   "sintoma": "Requisições esperam umas às outras quando a captura ou as leituras estão gravando.",
+   "causa": "Cada operação abre uma conexão nova dentro de um RLock único, sem WAL; login_obrigatorio lê o usuário no SQLite a cada requisição e a captura consulta o estado de até 500 ids por ciclo.",
+   "impacto": "Com 8 threads do Waitress, 3 de leitura e a captura, o banco local vira fila única; cresce com o número de abas abertas em polling.",
+   "evidencia": [
+    "armazenamento.py:80",
+    "armazenamento.py:94",
+    "armazenamento.py:95",
+    "app.py:174",
+    "captura_gmail.py:53"
+   ],
+   "sugestao": "Ligar WAL e trocar o RLock por escrita serializada só onde precisa; guardar o cadastro do usuário na sessão por alguns segundos.",
+   "esforco": "M"
+  },
+  {
+   "id": "erp-sem-timeout-consulta",
+   "titulo": "Consultas ao ERP sem timeout de execução",
+   "severidade": "media",
+   "componentes": [
+    "erp",
+    "frota",
+    "app-flask"
+   ],
+   "conexoes": [
+    {
+     "de": "frota",
+     "para": "erp"
+    }
+   ],
+   "sintoma": "Primeira abertura do Encaixe depois de subir o serviço pode demorar o tempo que o ERP levar.",
+   "causa": "conectar_erp define só o timeout de login (10 s); as janelas de horário rodam PERCENTILE_CONT sobre 180 dias de CT-e, três vezes, e a primeira leitura da Memoria é feita com o usuário esperando.",
+   "impacto": "ERP lento prende threads do Waitress sem limite; cada requisição do Encaixe cria o próprio ThreadPoolExecutor.",
+   "evidencia": [
+    "app.py:139",
+    "sugestao.py:163",
+    "sugestao.py:179",
+    "sugestao.py:243",
+    "app.py:1191"
+   ],
+   "sugestao": "Definir conn.timeout (como o gateway faz) e pré-carregar a Memoria na subida, em segundo plano.",
+   "esforco": "P"
+  },
+  {
+   "id": "fila-relida",
+   "titulo": "Fila relê todas as propostas pendentes a cada 30 s por aba",
+   "severidade": "baixa",
+   "componentes": [
+    "telas",
+    "app-flask",
+    "sqlite"
+   ],
+   "sintoma": "Atualização da fila fica mais pesada conforme acumulam cargas pendentes.",
+   "causa": "propostas_pendentes carrega e faz json.loads de todas as pendentes, sem filtro de período, e só depois o app filtra em Python; a fila faz 5 consultas por atualização.",
+   "impacto": "Hoje pequeno; multiplica pelo número de abas abertas.",
+   "evidencia": [
+    "armazenamento.py:408",
+    "app.py:386",
+    "app.py:382",
+    "static/app.js:581"
+   ],
+   "sugestao": "Filtrar pelas mensagens do período no SQL e devolver só os campos usados na contagem.",
+   "esforco": "P"
+  },
+  {
+   "id": "n-mais-1-procurar",
+   "titulo": "Procurar carga consulta o ERP por carga",
+   "severidade": "baixa",
+   "componentes": [
+    "app-flask",
+    "frota",
+    "erp"
+   ],
+   "sintoma": "Busca de cargas para uma placa no mapa fica lenta com muitas cargas abertas.",
+   "causa": "_info_da_carga roda para cada carga aberta e cada uma faz até 3 SELECTs; mitigado por um cache de 10 min por carga.",
+   "impacto": "Custo proporcional ao número de cargas sem veículo no período.",
+   "evidencia": [
+    "app.py:1506",
+    "app.py:1426",
+    "app.py:1430"
+   ],
+   "sugestao": "Ler coleta, ONU e cliente de todas as cargas numa consulta com IN, em lotes.",
+   "esforco": "M"
+  }
+ ],
+ "escala": {
+  "resumo": "Volume de e-mail baixo (~40 por dia útil, pico de 66); a IA leva ~4,6 s por leitura e roda em 3 threads. O limite real são as 8 threads do Waitress frente a chamadas lentas (IA no Reprocessar, ERP sem timeout) e o SQLite serializado.",
+  "se_dobrar": [
+   "Dobrar os e-mails não pesa na leitura: 3 threads × ~4,6 s dão folga larga; o custo da API do Gemini cresce na mesma proporção.",
+   "Mais abas e TVs abertas multiplicam o polling da fila (30 s) e do mapa (60 s) sobre o mesmo RLock do SQLite: é o primeiro ponto a sentir.",
+   "Mais operadores cadastrando ao mesmo tempo disputam a numeração MAX+1 sob UPDLOCK no ERP; a nova tentativa cobre colisão, mas serializa as gravações.",
+   "Mais cargas abertas aumentam o N+1 do Procurar carga e o volume de propostas relidas a cada atualização da fila."
+  ]
+ },
+ "mudancas": [
+  {
+   "id": "m-reprocessar-assincrono",
+   "titulo": "Reprocessar e Remontar em segundo plano",
+   "status": "ideia",
+   "descricao": "As duas rotas só agendam o trabalho no Processador e respondem; a tela mostra \"lendo\" com o vigia existente.",
+   "altera": [
+    "app-flask",
+    "processador",
+    "telas"
+   ],
+   "remove_conexoes": [
+    {
+     "de": "app-flask",
+     "para": "processador"
+    }
+   ],
+   "ganho": "Nenhuma thread do Waitress espera a IA; o semáforo de 3 leituras passa a valer também para o Reprocessar.",
+   "risco": "O resultado deixa de aparecer na mesma resposta; erros passam a ser vistos pelo status da mensagem.",
+   "esforco": "P"
+  },
+  {
+   "id": "m-osrm-proprio",
+   "titulo": "OSRM próprio para as rotas do mapa",
+   "status": "ideia",
+   "descricao": "O código já registra o uso do OSRM público como decisão provisória, com cache e limite de 2 consultas; uma instância interna troca só a OSRM_URL.",
+   "altera": [
+    "mapa"
+   ],
+   "remove_conexoes": [
+    {
+     "de": "mapa",
+     "para": "mapas-publicos"
+    }
+   ],
+   "ganho": "Rotas sem depender do servidor público nem do limite de 2 vagas e 3 s.",
+   "risco": "Mais um serviço para manter (atualização do recorte do mapa, memória do servidor).",
+   "esforco": "M"
+  }
+ ]
+}
