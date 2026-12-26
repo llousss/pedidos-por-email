@@ -36,8 +36,8 @@ def nova_carga(**campos):
 
 
 def limpar_ref(ref):
-    """Referência no formato que o operacional usa no REF_PEDIDO: 'OT 5460998' -> '5460998' (OT nunca vai
-    escrito), 'OM 24497351' -> 'OM24497351', 'CC 7592-7118' -> 'CC7592-7118'."""
+    """Referência no formato que o operacional usa no REF_PEDIDO: 'OT 5510712' -> '5510712' (OT nunca vai
+    escrito), 'OM 20000301' -> 'OM20000301', 'CC 1000-2000' -> 'CC1000-2000'."""
     if not ref:
         return ref
     ref = re.sub(r'\s+', ' ', str(ref)).strip()
@@ -114,9 +114,9 @@ def tipo_veiculo_de(texto):
 
 
 def quantidade_por_peso(descricao, peso_kg):
-    """Volumes a partir do peso unitário da descricaoção ('TAMBOR 194KG' e 2328 kg -> 12).
+    """Volumes a partir do peso unitário da descrição ('TAMBOR 194KG' e 2328 kg -> 12).
 
-    Usa o último 'N KG' da descricaoção (em 'SC 25 KG PALLET 1000 KG' a unidade é o pallet).
+    Usa o último 'N KG' da descrição (em 'SC 25 KG PALLET 1000 KG' a unidade é o pallet).
     Só devolve quando a divisão é exata (tolerância de 1%), senão é chute.
     """
     if not descricao or not peso_kg:

@@ -109,10 +109,10 @@ class ConexaoBusca:
 
 
 def test_busca_de_placa_por_parte_da_placa_ou_nome_do_motorista():
-    conn = ConexaoBusca([{'COD_VEICULO': 'TSA4E30 ', 'FROTA': 'CAMINHAO TRUCK', 'NOME_MOTORISTA': 'CARLOS PEREIRA', 'REBOQUE': 0}])
-    assert vei.buscar_placas(conn, '4e3') == [{'valor': 'TSA4E30', 'rotulo': 'TSA4E30', 'detalhe': 'TRUCK · CARLOS PEREIRA'}]
+    conn = ConexaoBusca([{'COD_VEICULO': 'TSA7G65 ', 'FROTA': 'CAMINHAO TRUCK', 'NOME_MOTORISTA': 'CARLOS PEREIRA', 'REBOQUE': 0}])
+    assert vei.buscar_placas(conn, '7g6') == [{'valor': 'TSA7G65', 'rotulo': 'TSA7G65', 'detalhe': 'TRUCK · CARLOS PEREIRA'}]
     sql, params = conn.consultas[-1]
-    assert sql.count('?') == len(params) and '%4E3%' in params and 'NOME_MOTORISTA LIKE' not in sql  # "4e3" não é nome
+    assert sql.count('?') == len(params) and '%7G6%' in params and 'NOME_MOTORISTA LIKE' not in sql  # "7g6" não é nome
     vei.buscar_placas(conn, 'pereira')
     sql, params = conn.consultas[-1]
     assert sql.count('?') == len(params) and '%PEREIRA%' in params and '%pereira%' in params
@@ -124,15 +124,15 @@ def test_busca_de_placa_por_parte_da_placa_ou_nome_do_motorista():
 
 
 def test_busca_de_motorista_traz_o_veiculo_fixo():
-    conn = ConexaoBusca([{'COD_MOTORISTA': 547, 'NOME_MOTORISTA': 'DAVID JOSE ', 'COD_VEICULO': 'TSB4124'},
-                         {'COD_MOTORISTA': 591, 'NOME_MOTORISTA': 'DAVID MOREIRA', 'COD_VEICULO': None}])
+    conn = ConexaoBusca([{'COD_MOTORISTA': 301, 'NOME_MOTORISTA': 'DAVID TESTE ', 'COD_VEICULO': 'TSB7065'},
+                         {'COD_MOTORISTA': 302, 'NOME_MOTORISTA': 'DAVID MOREIRA', 'COD_VEICULO': None}])
     r = vei.buscar_motoristas(conn, 'david')
     assert [(m['valor'], m['nome'], m['placa'], m['detalhe']) for m in r] == [
-        (547, 'DAVID JOSE', 'TSB4124', 'veículo TSB4124'), (591, 'DAVID MOREIRA', None, 'sem veículo fixo')]
+        (301, 'DAVID TESTE', 'TSB7065', 'veículo TSB7065'), (302, 'DAVID MOREIRA', None, 'sem veículo fixo')]
     sql, params = conn.consultas[-1]
     assert sql.count('?') == len(params) and '%david%' in params and "x.CATEGORIA_VEICULO, '') NOT IN" in sql  # carreta não conta
-    vei.buscar_motoristas(conn, '4124')  # número: código do motorista ou pedaço da placa
-    assert conn.consultas[-1][1][-2:] == (4124, '%4124%')
+    vei.buscar_motoristas(conn, '7065')  # número: código do motorista ou pedaço da placa
+    assert conn.consultas[-1][1][-2:] == (7065, '%7065%')
     assert vei._like('50%_[x') == '%50[%][_][[]x%'
 
 
@@ -178,10 +178,10 @@ def test_whatsapp_so_com_celular_e_coleta_com_hora():
 
 def test_avisos_para_o_operador_ver():
     r = _conferir({'placa': 'CAV1A11', 'placa_carreta': 'DEF4G56', 'cod_motorista': 85, 'saida_data': '2026-10-09', 'saida_hora': '05:30',
-                   'whatsapp': True}, {'cod_tomador': 1201}, conn=ConexaoTabela([{'COD_PV': 111300, 'COD_PC': 114000, 'SAIDA_EM': '2026-10-08 13:00'}]))
+                   'whatsapp': True}, {'cod_tomador': 1201}, conn=ConexaoTabela([{'COD_PV': 201300, 'COD_PC': 204000, 'SAIDA_EM': '2026-10-08 13:00'}]))
     textos = ' | '.join(r['avisos'])
     assert 'pediu CAMINHAO TRUCK; o veículo é CAVALO MECANICO' in textos
-    assert 'PV 111300 ainda aberta (saída 08/10 13:00)' in textos
+    assert 'PV 201300 ainda aberta (saída 08/10 13:00)' in textos
     assert 'CNH de PEDRO SEM CEL vence em 05/11/2026' in textos
     assert 'diferente da coleta (09/10 07:00): o WhatsApp do motorista leva a coleta da PC' in textos
     reboque = _conferir({'placa': 'DEF4G56', 'cod_motorista': 84})
@@ -239,8 +239,8 @@ VEICULO = {'placa': 'CAV1A11', 'placa_carreta': 'DEF4G56', 'cod_motorista': 85, 
 def _pc_gravada(**extra):
     agora = datetime(2026, 10, 8, 10, 0)
     prc, iprs = programacao.linhas_para_gravar(_proposta(), ResolvedorFalso(), 'joana', agora, veiculo=VEICULO)
-    prc = {**prc, 'CODIGO': 114128, 'COD_REGIAO': '9', 'OPCAO_12': '100%', 'TERMINAL_COLETA': 15000, **extra}
-    return prc, [{**i, 'ID_ITEM_PC': 501 + n, 'CODIGO': 114128} for n, i in enumerate(iprs)], agora
+    prc = {**prc, 'CODIGO': 204020, 'COD_REGIAO': '9', 'OPCAO_12': '100%', 'TERMINAL_COLETA': 15000, **extra}
+    return prc, [{**i, 'ID_ITEM_PC': 501 + n, 'CODIGO': 204020} for n, i in enumerate(iprs)], agora
 
 
 def test_pc_com_pv_ja_vai_alocada_e_com_a_placa():
@@ -252,11 +252,11 @@ def test_linhas_da_pv_copiam_a_pc_como_o_erp():
     prc, iprs, agora = _pc_gravada()
     lpr, ilps = programacao.linhas_pv(prc, iprs, VEICULO, 'joana', agora)
     assert (lpr['PLACA'], lpr['PLACA_CARRETA'], lpr['COD_MOT_PV']) == ('CAV1A11', 'DEF4G56', 85)
-    assert (lpr['COD_PC'], lpr['FILIAL_PC'], lpr['COD_REMETENTE'], lpr['COD_TOMADOR'], lpr['COD_DESTINATARIO']) == (114128, 1, 1101, 1101, 15899)
+    assert (lpr['COD_PC'], lpr['FILIAL_PC'], lpr['COD_REMETENTE'], lpr['COD_TOMADOR'], lpr['COD_DESTINATARIO']) == (204020, 1, 1101, 1101, 90411)
     assert lpr['COD_LINHA'] == 'JACSPA' and lpr['COD_REGIAO'] == 9 and lpr['TERMINAL_COLETA'] == 15000 and lpr['OPCAO_12'] == '100%'
     assert lpr['SAIDA_EM'] == lpr['CHEGADA_EM'] == lpr['PREVISAO_CHEGADA'] == datetime(2026, 10, 1, 7, 30)  # sem escolha: a coleta
     assert lpr['SITUACAO'] == 'D' and lpr['OBSERVACOES'] is None and lpr['AVISO_WPP'] is None
-    assert lpr['INCLUIDO_POR'] == lpr['ALTERADO_POR'] == 'JOANA' and lpr['CADASTRADO_EM'] == agora and lpr['REF_PEDIDO'] == '5432730'
+    assert lpr['INCLUIDO_POR'] == lpr['ALTERADO_POR'] == 'JOANA' and lpr['CADASTRADO_EM'] == agora and lpr['REF_PEDIDO'] == '5510101'
     assert ilps[0]['CUBAGEM'] == '0' and ilps[0]['QTD_VOLUMES'] == 6 and ilps[0]['PESO_BRUTO'] == 6000.0 and ilps[0]['_ID_ITEM_PC'] == 501
     escolhida, _ = programacao.linhas_pv(prc, iprs, {**VEICULO, 'saida_data': '2026-10-01', 'saida_hora': '05:00', 'whatsapp': True},
                                          'joana', agora)
@@ -269,11 +269,11 @@ class CursorPV(CursorFalso):
     def execute(self, sql, *params):
         if sql.startswith('SELECT ISNULL(MAX(COD_PV)'):
             self.conn.comandos.append((sql, params))
-            self._resultado = (111400,)
+            self._resultado = (201400,)
             return
         if sql.startswith('SELECT ISNULL(MAX(ID_ITEM_PV)'):
             self.conn.comandos.append((sql, params))
-            self._resultado = (107600,)
+            self._resultado = (200600,)
             return
         super().execute(sql, *params)
 
@@ -285,17 +285,17 @@ class ConexaoPV(ConexaoFalsa):
 
 def test_gravar_pc_e_pv_numa_transacao_com_o_vinculo_por_ultimo():
     conn = ConexaoPV()
-    assert programacao.gravar(conn, _proposta(), ResolvedorFalso(), 'JOANA', veiculo=VEICULO) == (114128, 111400)
+    assert programacao.gravar(conn, _proposta(), ResolvedorFalso(), 'JOANA', veiculo=VEICULO) == (204020, 201400)
     escritas = [c for c in conn.comandos if c[0].startswith(('INSERT', 'UPDATE'))]
     tabelas = [sql.split()[2] if sql.startswith('INSERT') else 'UPDATE ' + sql.split()[1] for sql, _ in escritas]
     # VINCULO_PC_PV depois da PROGRAMACAO_VEICULO: a trigger TRG_AJUSTA_SAIDA_PV não troca a saída escolhida
     assert tabelas == ['PROGRAMACAO_CARGA', 'ITEM_PROG_CARGA', 'PROGRAMACAO_VEICULO', 'ITEM_PROG_VEICULO', 'VINCULO_ITEM_PV', 'VINCULO_PC_PV', 'UPDATE PROGRAMACAO_CARGA']
     assert all('?' in sql and len(params[0] if sql.startswith('INSERT') else params) == sql.count('?') for sql, params in escritas)
     ipd = dict(zip(escritas[4][0].split('(')[1].split(')')[0].split(', '), escritas[4][1][0]))
-    assert ipd == {'ID_ITEM_PC': 501, 'ID_DOC': 107601, 'TIPO_DOC': 'V', 'INCLUIDO_EM': ipd['INCLUIDO_EM'], 'ALTERADO_EM': ipd['ALTERADO_EM'],
+    assert ipd == {'ID_ITEM_PC': 501, 'ID_DOC': 200601, 'TIPO_DOC': 'V', 'INCLUIDO_EM': ipd['INCLUIDO_EM'], 'ALTERADO_EM': ipd['ALTERADO_EM'],
                    'INCLUIDO_POR': 'JOANA', 'ALTERADO_POR': 'JOANA'}
     dpr = dict(zip(escritas[5][0].split('(')[1].split(')')[0].split(', '), escritas[5][1][0]))
-    assert (dpr['TIPO_DOC'], dpr['TIPO_PROG'], dpr['COD_DOC'], dpr['COD_PROG'], dpr['ORIGEM_VINCULO']) == ('V', 'C', 111400, 114128, 'PEDIDOS-POR-EMAIL')
+    assert (dpr['TIPO_DOC'], dpr['TIPO_PROG'], dpr['COD_DOC'], dpr['COD_PROG'], dpr['ORIGEM_VINCULO']) == ('V', 'C', 201400, 204020, 'PEDIDOS-POR-EMAIL')
     assert conn.commits == 1 and conn.rollbacks == 0
 
 
@@ -308,10 +308,10 @@ class CursorPC:
         self.conn.comandos.append((sql, params))
         linhas = []
         if sql.startswith('SELECT ISNULL(MAX(COD_PV)'):
-            self._um = (111401,)
+            self._um = (201401,)
             return
         if sql.startswith('SELECT ISNULL(MAX(ID_ITEM_PV)'):
-            self._um = (107700,)
+            self._um = (200700,)
             return
         if 'FROM PROGRAMACAO_CARGA WITH (UPDLOCK' in sql:
             linhas = [self.conn.pc]
@@ -337,13 +337,13 @@ class CursorPC:
 class ConexaoPC(ConexaoFalsa):
     def __init__(self, situacao='D', pv_existente=None):
         super().__init__()
-        self.pc = {'COD_FILIAL': 1, 'CODIGO': 114200, 'COD_PADRAO': 1, 'COD_LINHA': 'JACSPA', 'COD_TOMADOR': 1101, 'COD_REMETENTE': 1101,
+        self.pc = {'COD_FILIAL': 1, 'CODIGO': 204200, 'COD_PADRAO': 1, 'COD_LINHA': 'JACSPA', 'COD_TOMADOR': 1101, 'COD_REMETENTE': 1101,
                    'COD_REGIAO': '9         ', 'OPCAO_02': 'N', 'OPCAO_08': 'N', 'OPCAO_15': 'N', 'OPCAO_12': '100%', 'TERMINAL_COLETA': None,
                    'TERMINAL_ENTREGA': None, 'COLETA_EM': datetime(2026, 10, 9, 7, 0), 'SITUACAO': situacao}
         self.pv_existente = pv_existente
-        self.itens = [{'ID_ITEM_PC': 600, 'COD_DESTINATARIO': 15899, 'COD_PRODUTO': 177, 'QTD_VOLUMES': 6, 'PESO_BRUTO': 6000.0, 'VALOR_MERCADORIA': 0, 'ESPECIE_VOLUME': 'PALLET',
+        self.itens = [{'ID_ITEM_PC': 600, 'COD_DESTINATARIO': 90411, 'COD_PRODUTO': 177, 'QTD_VOLUMES': 6, 'PESO_BRUTO': 6000.0, 'VALOR_MERCADORIA': 0, 'ESPECIE_VOLUME': 'PALLET',
                        'LARGURA': 0, 'ALTURA': 0, 'PROFUNDIDADE': 0, 'PESO_CUBADO': 0, 'PESO_CALCULO': 6000.0, 'CAMPO_ZERO_45': 0, 'EMPILHAMENTO_MAX': 0,
-                       'NATUREZA': 'DIVERSOS', 'REF_PEDIDO': '5432730'}]
+                       'NATUREZA': 'DIVERSOS', 'REF_PEDIDO': '5510101'}]
 
     def cursor(self):
         return CursorPC(self)
@@ -351,7 +351,7 @@ class ConexaoPC(ConexaoFalsa):
 
 def test_gerar_pv_para_pc_ja_cadastrada():
     conn = ConexaoPC()
-    assert programacao.gerar_pv(conn, 114200, VEICULO, 'JOANA') == 111401
+    assert programacao.gerar_pv(conn, 204200, VEICULO, 'JOANA') == 201401
     inserts = [sql.split()[2] for sql, _ in conn.comandos if sql.startswith('INSERT')]
     assert inserts == ['PROGRAMACAO_VEICULO', 'ITEM_PROG_VEICULO', 'VINCULO_ITEM_PV', 'VINCULO_PC_PV'] and conn.commits == 1
     lpr = next(params[0] for sql, params in conn.comandos if sql.startswith('INSERT INTO PROGRAMACAO_VEICULO'))
@@ -360,10 +360,10 @@ def test_gerar_pv_para_pc_ja_cadastrada():
 
 def test_gerar_pv_recusa_pc_cancelada_ou_que_ja_tem_pv():
     with pytest.raises(ValueError, match='não está mais cadastrada'):
-        programacao.gerar_pv(ConexaoPC(situacao='C'), 114200, VEICULO, 'JOANA')
-    conn = ConexaoPC(pv_existente=(111350,))
-    with pytest.raises(ValueError, match='já tem a PV 111350'):
-        programacao.gerar_pv(conn, 114200, VEICULO, 'JOANA')
+        programacao.gerar_pv(ConexaoPC(situacao='C'), 204200, VEICULO, 'JOANA')
+    conn = ConexaoPC(pv_existente=(201350,))
+    with pytest.raises(ValueError, match='já tem a PV 201350'):
+        programacao.gerar_pv(conn, 204200, VEICULO, 'JOANA')
     assert conn.rollbacks == 1 and not [c for c in conn.comandos if c[0].startswith('INSERT')]
 
 
@@ -380,17 +380,17 @@ def test_linha_da_tela_veiculos_diz_o_que_o_cadastro_faz():
     assert (linha['acao'], linha['acao_texto'], linha['grupos']) == ('cadastrar', 'PC + PV + WhatsApp', ['complaca'])
     errado = tela.linha_veiculo(_carga(_proposta(veiculo=_conferir({'placa': 'INA3T33', 'cod_motorista': 84}))), 'Alfa')
     assert errado['acao'] == 'corrigir' and 'atencao' in errado['grupos']
-    sem_pv = tela.linha_veiculo(_carga(_proposta(), 'cadastrada', codigo_prc=114200), 'Alfa', {'pc_situacao': 'D', 'pv': None})
+    sem_pv = tela.linha_veiculo(_carga(_proposta(), 'cadastrada', codigo_prc=204200), 'Alfa', {'pc_situacao': 'D', 'pv': None})
     assert (sem_pv['etapa'], sem_pv['acao'], sem_pv['grupos']) == ('pc', 'aguardando', ['semplaca', 'pcsempv'])
-    pronta_pv = tela.linha_veiculo(_carga(_proposta(veiculo=com_placa), 'cadastrada', codigo_prc=114200), 'Alfa',
+    pronta_pv = tela.linha_veiculo(_carga(_proposta(veiculo=com_placa), 'cadastrada', codigo_prc=204200), 'Alfa',
                                    {'pc_situacao': 'D', 'pv': None})
     assert pronta_pv['acao'] == 'gerar_pv'
-    pv = {'codigo': 111401, 'situacao': 'D', 'placa': 'ABC1D23', 'placa_carreta': None, 'cod_motorista': 84, 'motorista': 'JOAO SILVA',
+    pv = {'codigo': 201401, 'situacao': 'D', 'placa': 'ABC1D23', 'placa_carreta': None, 'cod_motorista': 84, 'motorista': 'JOAO SILVA',
           'saida': '2026-10-09 07:00', 'usuario': 'JOANA', 'whatsapp': vei.status_whatsapp(None, None, None)}
-    com_pv = tela.linha_veiculo(_carga(_proposta(), 'cadastrada', codigo_prc=114200, codigo_pv=111401), 'Alfa',
+    com_pv = tela.linha_veiculo(_carga(_proposta(), 'cadastrada', codigo_prc=204200, codigo_pv=201401), 'Alfa',
                                 {'pc_situacao': 'D', 'pv': pv})
     assert (com_pv['etapa'], com_pv['acao'], com_pv['pv_daqui']) == ('pv', 'whatsapp', True)
-    cancelada = tela.linha_veiculo(_carga(_proposta(), 'cadastrada', codigo_prc=114200), 'Alfa', {'pc_situacao': 'C', 'pv': None})
+    cancelada = tela.linha_veiculo(_carga(_proposta(), 'cadastrada', codigo_prc=204200), 'Alfa', {'pc_situacao': 'C', 'pv': None})
     assert cancelada['etapa'] == 'pc_fechada' and cancelada['acao_texto'] == 'PC cancelada no ERP'
 
 
@@ -409,9 +409,9 @@ def tela_veiculos(monkeypatch):
     modulo.DB.salvar_usuario('VEIC', 'Veic', generate_password_hash('x'))
     mensagem_id, _ = modulo.DB.salvar_mensagem(
         Mensagem(message_id=f'<veic-{datetime.now().timestamp()}>', remetente='x@alfa.example', remetente_nome='X',
-                 assunto='Coleta', data=datetime.now(), corpo='OT 5432730', anexos=[]),
+                 assunto='Coleta', data=datetime.now(), corpo='OT 5510101', anexos=[]),
         'pronta', remetente_id=modulo.CFG['remetentes'][0]['id'])
-    modulo.DB.substituir_cargas(mensagem_id, [({'ref_cliente': '5432730'}, _proposta())])
+    modulo.DB.substituir_cargas(mensagem_id, [({'ref_cliente': '5510101'}, _proposta())])
     # a carga de _proposta é produto perigoso (SIM 33/1090): os motoristas da tela têm MOPP válido (longe de vencer:
     # a rota confere contra a data de hoje)
     mopp = {('COD_MOTORISTA', 84): datetime(2099, 12, 31), ('COD_MOTORISTA', 85): datetime(2099, 12, 31)}
@@ -500,7 +500,7 @@ def test_trocar_o_remetente_refaz_linha_e_terminal(tela_veiculos, monkeypatch):
     modulo.DB.atualizar_carga(c.carga_id, proposta=proposta)
     v = c.post(f'/api/carga/{c.carga_id}', json={'cod_remetente': {'valor': 2101, 'rotulo': '2101 · ZETA'}}, headers=H).get_json()['carga']
     p = modulo.DB.carga(c.carga_id)['proposta']
-    assert r.linhas == [(2101, 15899, 1101)] and p['cod_linha']['valor'] == 'LEMJAC'
+    assert r.linhas == [(2101, 90411, 1101)] and p['cod_linha']['valor'] == 'LEMJAC'
     assert p['terminal_coleta']['valor'] is None and p['cod_tomador']['valor'] == 1101
     assert next(x for x in v['pares'] if x['chave'] == 'cod_remetente')['principal']  # fornecedor fica à vista
     # Opcional preenchido tem "Limpar": deixa em branco (e é escolha do operador).
@@ -553,10 +553,10 @@ def test_painel_de_pcs_recentes(tela_veiculos):
     import app as modulo
     c = tela_veiculos
     agora = datetime.now().isoformat(timespec='seconds')
-    modulo.DB.atualizar_carga(c.carga_id, status='cadastrada', codigo_prc=114500, usuario='VEIC', cadastrado_em=agora,
-                              codigo_pv=107700, pv_usuario='VEIC', pv_em=agora)
+    modulo.DB.atualizar_carga(c.carga_id, status='cadastrada', codigo_prc=204500, usuario='VEIC', cadastrado_em=agora,
+                              codigo_pv=200700, pv_usuario='VEIC', pv_em=agora)
     itens = c.get('/api/recentes').get_json()['itens']
-    assert [(i['pc'], i['pv']) for i in itens] == [(114500, 107700)]
+    assert [(i['pc'], i['pv']) for i in itens] == [(204500, 200700)]
     modulo.DB.atualizar_carga(c.carga_id, usuario='OUTRO', pv_usuario='OUTRO')
     assert c.get('/api/recentes').get_json()['itens'] == []  # "Minhas"
     assert len(c.get('/api/recentes?todos=1').get_json()['itens']) == 1

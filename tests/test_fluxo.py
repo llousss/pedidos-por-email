@@ -79,9 +79,9 @@ def _sug(valor):
 def _proposta(**extra):
     p = {'cod_remetente': _sug(1101), 'cod_linha': _sug('jacspa'), 'cod_frota': _sug(5),
          'coleta_data': '2026-10-01', 'coleta_hora': '07:30', 'entrega_data': '2026-10-02', 'entrega_hora': None,
-         'observacoes': 'SIM 33/1090', 'ref_cliente': '5432730',
-         'itens': [{'cod_destinatario': _sug(15899), 'cod_produto': _sug(177), 'especie_volume': None, 'qtd_volumes': 6, 'peso_bruto': 6000.0,
-                    'ref_pedido': '5432730'}]}
+         'observacoes': 'SIM 33/1090', 'ref_cliente': '5510101',
+         'itens': [{'cod_destinatario': _sug(90411), 'cod_produto': _sug(177), 'especie_volume': None, 'qtd_volumes': 6, 'peso_bruto': 6000.0,
+                    'ref_pedido': '5510101'}]}
     p.update(extra)
     return p
 
@@ -101,9 +101,9 @@ def test_linhas_para_gravar():
     assert prc['INCLUIDO_POR'] == prc['ALTERADO_POR'] == 'JOANA' and prc['INCLUIDO_EM'] == datetime(2026, 10, 1, 9, 0)
     assert prc['CONTATO'] == '148'
     item = iprs[0]
-    assert (item['COD_DESTINATARIO'], item['MUN_DESTINO'], item['COD_PRODUTO']) == (15899, 2940, 177)
+    assert (item['COD_DESTINATARIO'], item['MUN_DESTINO'], item['COD_PRODUTO']) == (90411, 2940, 177)
     assert item['ESPECIE_VOLUME'] == 'PALLET' and item['PESO_BRUTO'] == item['PESO_CALCULO'] == 6000.0
-    assert item['REF_PEDIDO'] == '5432730'
+    assert item['REF_PEDIDO'] == '5510101'
 
 
 def test_pendencias():
@@ -139,7 +139,7 @@ class CursorFalso:
 class ConexaoFalsa:
     def __init__(self, colidir=0):
         self.comandos, self.commits, self.rollbacks = [], 0, 0
-        self.proximo, self.colidir = 114128, colidir
+        self.proximo, self.colidir = 204020, colidir
 
     def cursor(self):
         return CursorFalso(self)
@@ -153,7 +153,7 @@ class ConexaoFalsa:
 
 def test_gravar_numera_e_insere_numa_transacao():
     conn = ConexaoFalsa()
-    assert programacao.gravar(conn, _proposta(), ResolvedorFalso(), 'JOANA') == (114128, None)
+    assert programacao.gravar(conn, _proposta(), ResolvedorFalso(), 'JOANA') == (204020, None)
     inserts = [c for c in conn.comandos if c[0].startswith('INSERT')]
     assert [i[0].split()[2] for i in inserts] == ['PROGRAMACAO_CARGA', 'ITEM_PROG_CARGA']
     assert all('?' in sql and len(params[0]) == sql.count('?') for sql, params in inserts)  # sempre parametrizado
@@ -162,16 +162,16 @@ def test_gravar_numera_e_insere_numa_transacao():
 
 def test_gravar_tenta_de_novo_quando_o_numero_colide():
     conn = ConexaoFalsa(colidir=1)
-    assert programacao.gravar(conn, _proposta(), ResolvedorFalso(), 'JOANA') == (114129, None)
+    assert programacao.gravar(conn, _proposta(), ResolvedorFalso(), 'JOANA') == (204021, None)
     assert conn.rollbacks == 1 and conn.commits == 1
 
 
 def test_gravar_recusa_duplicada():
     class ComDuplicada(ResolvedorFalso):
         def ja_cadastrada(self, cod_remetente, ref):
-            return [{'CODIGO': 114099, 'SITUACAO': 'D', 'INCLUIDO_POR': 'JOANA', 'INCLUIDO_EM': '2026-09-30 18:07'}]
+            return [{'CODIGO': 204010, 'SITUACAO': 'D', 'INCLUIDO_POR': 'JOANA', 'INCLUIDO_EM': '2026-09-30 18:07'}]
     conn = ConexaoFalsa()
-    with pytest.raises(ValueError, match='114099'):
+    with pytest.raises(ValueError, match='204010'):
         programacao.gravar(conn, _proposta(), ComDuplicada(), 'JOANA')
     assert not [c for c in conn.comandos if c[0].startswith('INSERT')]
 
@@ -224,7 +224,7 @@ REGRAS_TIPO_OPERACAO = {
 def test_tipo_operacao_pela_familia_do_produto():
     proposta = _proposta()
     assert programacao.sugerir_tipo_operacao(proposta, REGRAS_TIPO_OPERACAO)['valor'] == 'ALFAREV'
-    proposta['itens'][0]['cod_produto'] = {**_sug(14718), 'rotulo': '14718 · PSISIL 125 GR BB / PACKLESS'}
+    proposta['itens'][0]['cod_produto'] = {**_sug(90301), 'rotulo': '90301 · PSISIL 150 GR BB / PACKLESS'}
     sugestao = programacao.sugerir_tipo_operacao(proposta, REGRAS_TIPO_OPERACAO)
     assert (sugestao['valor'], sugestao['confianca']) == ('SILICA', 'media')  # sempre "confira"
     assert programacao.sugerir_tipo_operacao(_proposta(cod_remetente=_sug(1102)), REGRAS_TIPO_OPERACAO)['valor'] is None

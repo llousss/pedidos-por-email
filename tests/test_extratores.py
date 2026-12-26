@@ -12,41 +12,41 @@ from extratores import beta_sap, modelo, alfa_ot  # noqa: E402
 ALFA = """Segue programação para 01/10
 
 ------------------------------
-OT nr : 0005432730
+OT nr : 0005510101
 Chegar às: ( 07:30:00 )
 
 Cliente: CLIENTE QUIMICA EXEMPLO
-Rua: ROD BA 530 , Número:
+Rua: ROD EXEMPLO , Número:
 Cidade: CANDEIAS , Estado: BA
 
 Local de Entrega ARMAZEM EXEMPLO LTDA
 Localidade: SAO PAULO
 
-Material: 97998 - ACIDO ADIPICO SC 25 KG PALLET 1000 KG
+Material: 90101 - ACIDO ADIPICO SC 25 KG PALLET 1000 KG
 Quantidade (KG): 6000.000
 
 Tipo de Carga: Embalado
 Ponto de carregamento: Jacarei UPX Seca
-Rua: AV EXEMPLO , Número: 5005
+Rua: AV EXEMPLO , Número: 100
 Cidade: JACAREI , Estado: SP
 
 OBS: CARGA 1
 TRUCK
 
 ------------------------------
-OT nr : 0005433216
+OT nr : 0005510102
 Chegar às: ( 16:00:00 )
 
 Cliente: TINTAS EXEMPLO LTDA
-Rua: AV EXEMPLO , Número: 463
+Rua: AV EXEMPLO , Número: 100
 Cidade: GUARULHOS , Estado: SP
 
-Material: 28869 - ACETONA TAMBOR 160KG
+Material: 90102 - ACETONA TAMBOR 160KG
 Quantidade (KG): 8960.000
 
 Tipo de Carga: Embalado
 Ponto de carregamento: Jacarei UPX Seca
-Rua: AV EXEMPLO , Número: 5005
+Rua: AV EXEMPLO , Número: 100
 Cidade: JACAREI , Estado: SP
 
 OBS: CARGA 6
@@ -60,25 +60,25 @@ Logística
 """
 
 BETA = """Ordem de expedição
-N° de unidade de expedição: 6103396882
+N° de unidade de expedição: 2000000101
 Data de carga: 01.10.2026/08:00:00
 Destinatário da mercadoria: Tintas Exemplo S/A
 R. EXEMPLO, 123
-81170-300 CURITIBA
+80000-000 CURITIBA
 Parana
-Unidade de expedição n°: 92690700000254
+Unidade de expedição n°: 67890123000200
 ------------------------------------------------------------------------------------------
-CHIDUR N 3390A BA/SN
+CHIDUR N 1200A XX/YY
 225 KG
-10 28 28 tambores aço / UN-CODE: 1A1 / 332092 6.750,240 6.300,000 8.470,753
+10 28 28 tambores aço / UN-CODE: 1A1 / 300002 6.750,240 6.300,000 8.470,753
 (58.500 CM x 58.500 CM x 88.400 CM)
-N° de material: 3042727
-N° de fornecimento: 4010194848/10
+N° de material: 3000001
+N° de fornecimento: 3000000101/10
 Localidade de carga: DC Porto Phi
 Beta
 CNPJ 12.345.678/0002-01
-Estrada Exemplo, 2.600
-09852-070 São Bernardo do Campo
+Estrada Exemplo, 100
+09700-000 São Bernardo do Campo
 Incoterms CPT CONFORME NEGOCIACAO
 Data de fornecimento: 02.10.2026
 UN 1866, RESIN SOLUTION,
@@ -96,7 +96,7 @@ def _msg(corpo='', assunto='Programação para 01/10 - TRANSPX', anexos=None, re
 def test_alfa_duas_ots():
     cargas, avisos = alfa_ot.extrair(_msg(ALFA))
     assert avisos == []
-    assert [c['ref_cliente'] for c in cargas] == ['5432730', '5433216']
+    assert [c['ref_cliente'] for c in cargas] == ['5510101', '5510102']
     primeira, segunda = cargas
     assert (primeira['coleta_data'], primeira['coleta_hora']) == ('2026-10-01', '07:30')
     assert primeira['entrega_data'] is None
@@ -109,7 +109,7 @@ def test_alfa_duas_ots():
     assert item['destinatario_nome'] == 'CLIENTE QUIMICA EXEMPLO'
     assert (item['destinatario_cidade'], item['destinatario_uf']) == ('CANDEIAS', 'BA')
     assert item['entrega_cidade'] == 'SAO PAULO'
-    assert (item['material_codigo'], item['especie'], item['quantidade'], item['peso_kg']) == ('97998', 'PALLET', 6, 6000.0)
+    assert (item['material_codigo'], item['especie'], item['quantidade'], item['peso_kg']) == ('90101', 'PALLET', 6, 6000.0)
 
     assert segunda['tipo_veiculo'] == 'CARRETA'
     assert segunda['entrega_data'] == '2026-10-02'
@@ -119,7 +119,7 @@ def test_alfa_duas_ots():
 
 
 def test_alfa_onu_escrito_un_com_espacos():
-    # e-mail real de 17/11/2026 (OT 5443702): "UN 1274 33 3" em vez de "ONU 1274-33-3"
+    # alguns e-mails (ex.: OT 5510610) trazem "UN 1274 33 3" em vez de "ONU 1274-33-3"
     corpo = ALFA.replace('ONU 1090-33-3', 'UN 1274 33 3')
     segunda = alfa_ot.extrair(_msg(corpo))[0][1]
     assert (segunda['onu'], segunda['risco']) == ('1274', '33')
@@ -133,7 +133,7 @@ def test_beta_ordem_de_expedicao(monkeypatch):
     assert beta_sap.reconhece(msg)
     cargas, avisos = beta_sap.extrair(msg)
     carga = cargas[0]
-    assert carga['ref_cliente'] == '6103396882/4010194848'
+    assert carga['ref_cliente'] == '2000000101/3000000101'
     assert (carga['coleta_data'], carga['coleta_hora']) == ('2026-10-01', '08:00')
     assert (carga['entrega_data'], carga['entrega_hora']) == ('2026-10-02', None)
     assert carga['coleta_cnpj'] == '12.345.678/0002-01'
@@ -143,7 +143,7 @@ def test_beta_ordem_de_expedicao(monkeypatch):
     assert item['destinatario_nome'] == 'Tintas Exemplo S/A'
     assert (item['destinatario_cidade'], item['destinatario_uf']) == ('CURITIBA', 'PR')
     assert (item['quantidade'], item['peso_kg'], item['especie']) == (28, 6750.24, 'TAMBOR')
-    assert item['material_descricao'] == 'CHIDUR N 3390A BA/SN 225 KG'
+    assert item['material_descricao'] == 'CHIDUR N 1200A XX/YY 225 KG'
 
 
 def test_escolha_do_extrator_cai_no_fixo_mesmo_sem_config():

@@ -44,7 +44,7 @@ def filtro_assunto(cfg, remetente, assunto):
 
 # Uma PC por veículo: OTs do mesmo e-mail para o mesmo destinatário, no mesmo dia/hora de coleta e no
 # mesmo local, viram uma programação com um item por produto (como o operacional já cadastrava, ex.: PC
-# 114319 com as OTs 5434439 e 5434460). Acima disso não cabe num veículo: ficam separadas.
+# 204320 com as OTs 5510406 e 5510407). Acima disso não cabe num veículo: ficam separadas.
 PESO_MAX_MESMO_VEICULO = 33000
 
 

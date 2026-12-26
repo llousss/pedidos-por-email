@@ -54,14 +54,14 @@ def test_rastro_reduzido_e_paradas():
 
 
 def test_rota_passa_na_coleta_so_antes_de_carregar():
-    pv = _pv(coleta_nome='ALFA - JACAREI', coleta_ponto=(-22.75, -47.11))
+    pv = _pv(coleta_nome='ALFA - JACAREI', coleta_ponto=(-23.31, -45.97))
     agendada = mapa.paradas_da_viagem(_veiculo(), pv, 'agendado')
     assert [p[0] for p in agendada] == ['veiculo', 'coleta', 'destino'] and agendada[1][1] == 'Coleta: ALFA - JACAREI'
     assert [p[0] for p in mapa.paradas_da_viagem(_veiculo(), pv, 'viagem')] == ['veiculo', 'destino']
 
 
 def test_rota_sem_osrm_volta_none():
-    # enderecoço que não responde: o mapa liga em linha reta e avisa
+    # endereço que não responde: o mapa liga em linha reta e avisa
     assert mapa.rota_por_estrada([(-22.9, -47.0), (-23.5, -46.6)], 'http://127.0.0.1:9', timeout=1) is None
 
 
@@ -140,28 +140,28 @@ def _pc(codigo, ref_pedido, incluido_em='2026-11-24', coleta_em='2026-11-25', co
 
 def test_carga_ja_cadastrada_direto_no_erp():
     import programacao
-    cargas = [_pendente(1, 'OT 5460998'), _pendente(2, '777'), _pendente(3, '5434439', cod_tomador=99)]
-    pcs = [_pc(10, '5460998'), _pc(11, '5434439')]  # a 11 é de outro tomador
+    cargas = [_pendente(1, 'OT 5510712'), _pendente(2, '777'), _pendente(3, '5510406', cod_tomador=99)]
+    pcs = [_pc(10, '5510712'), _pc(11, '5510406')]  # a 11 é de outro tomador
     achadas = programacao.ja_no_erp(cargas, pcs)
     assert list(achadas) == [1] and achadas[1]['codigo'] == 10 and achadas[1]['pv'] == 900
     # "OT1/OT2" no REF_PEDIDO da PC também vale; PC antiga (referência reaproveitada) não
-    assert programacao.ja_no_erp([_pendente(1, '5460998')], [_pc(10, '5460997/5460998')])
-    assert not programacao.ja_no_erp([_pendente(1, '5460998')], [_pc(10, '5460998', incluido_em='2026-11-10', coleta_em='2026-11-11')])
+    assert programacao.ja_no_erp([_pendente(1, '5510712')], [_pc(10, '5510711/5510712')])
+    assert not programacao.ja_no_erp([_pendente(1, '5510712')], [_pc(10, '5510712', incluido_em='2026-11-10', coleta_em='2026-11-11')])
     # feita antes do e-mail, com a mesma data de coleta: é esta carga (o cliente mandou a planilha de novo)
-    assert programacao.ja_no_erp([_pendente(1, '5460998')], [_pc(10, '5460998', incluido_em='2026-11-15')])
-    assert not programacao.ja_no_erp([_pendente(1, '5460998')], [_pc(10, '5460998', incluido_em='2026-11-15', coleta_em='2026-11-20')])
+    assert programacao.ja_no_erp([_pendente(1, '5510712')], [_pc(10, '5510712', incluido_em='2026-11-15')])
+    assert not programacao.ja_no_erp([_pendente(1, '5510712')], [_pc(10, '5510712', incluido_em='2026-11-15', coleta_em='2026-11-20')])
 
 
 def test_mesma_referencia_em_varias_coletas_do_email():
     import programacao
     # Delta: a mesma solicitação nas 3 coletas da planilha; só 2 PCs no ERP -> só 2 saem, a de mesma data primeiro
-    cargas = [_pendente(1, '5434289', coleta='2026-11-25'), _pendente(2, '5434289', coleta='2026-11-26'),
-              _pendente(3, '5434289', coleta='2026-11-27')]
-    achadas = programacao.ja_no_erp(cargas, [_pc(10, '5434289', coleta_em='2026-11-26'), _pc(11, '5434289', coleta_em='2026-11-27')])
+    cargas = [_pendente(1, '5510304', coleta='2026-11-25'), _pendente(2, '5510304', coleta='2026-11-26'),
+              _pendente(3, '5510304', coleta='2026-11-27')]
+    achadas = programacao.ja_no_erp(cargas, [_pc(10, '5510304', coleta_em='2026-11-26'), _pc(11, '5510304', coleta_em='2026-11-27')])
     assert {k: v['codigo'] for k, v in achadas.items()} == {2: 10, 3: 11}
     # a PC que saiu de uma carga irmã (cadastrada por aqui) não conta; a de outro e-mail (reenvio) conta
-    assert not programacao.ja_no_erp([_pendente(2, '5434289')], [_pc(10, '5434289')], ligadas={10: 1})
-    assert programacao.ja_no_erp([_pendente(2, '5434289', msg=2)], [_pc(10, '5434289')], ligadas={10: 1})
+    assert not programacao.ja_no_erp([_pendente(2, '5510304')], [_pc(10, '5510304')], ligadas={10: 1})
+    assert programacao.ja_no_erp([_pendente(2, '5510304', msg=2)], [_pc(10, '5510304')], ligadas={10: 1})
 
 
 def test_coletas_tiram_as_ja_cadastradas_no_erp(monkeypatch):
@@ -172,12 +172,12 @@ def test_coletas_tiram_as_ja_cadastradas_no_erp(monkeypatch):
     from armazenamento import Armazenamento
     monkeypatch.setattr(modulo, 'DB', Armazenamento(os.path.join(tempfile.mkdtemp(), 't.db')))
     modulo.DB.salvar_usuario('ANA', 'Ana', generate_password_hash('segredo123'))
-    cargas = [_pendente(1, '5460998'), _pendente(2, '777')]
+    cargas = [_pendente(1, '5510712'), _pendente(2, '777')]
     linhas = [_linha_veiculos(1), _linha_veiculos(2)]
     pedidos = []
     monkeypatch.setattr(modulo, '_linhas_veiculos', lambda periodo, pedida=None: (cargas, linhas, True))
     monkeypatch.setattr(modulo, 'conectar_erp', lambda: type('C', (), {'close': lambda self: None})())
-    monkeypatch.setattr(depara, 'pcs_desde', lambda conn, cod_tomadores, desde: pedidos.append((sorted(cod_tomadores), desde)) or [_pc(10, '5460998')])
+    monkeypatch.setattr(depara, 'pcs_desde', lambda conn, cod_tomadores, desde: pedidos.append((sorted(cod_tomadores), desde)) or [_pc(10, '5510712')])
     monkeypatch.setattr(mapa, 'coordenadas_clientes', lambda conn, codigos: {})
     c = modulo.app.test_client()
     c.post('/login', data={'login': 'ANA', 'senha': 'segredo123'})
@@ -235,9 +235,9 @@ def test_acesso_ao_mapa_vai_para_a_auditoria_uma_vez_por_dia(monkeypatch):
 def test_posicao_no_ranking_para_no_limite():
     import app as modulo
     from test_sugestao import _carga, _hist
-    perto = _veiculo('PERTO01', posicao=(-22.76, -47.11))   # quase em cima da coleta
+    perto = _veiculo('PERTO01', posicao=(-23.31, -45.97))   # quase em cima da coleta
     longe = _veiculo('LONGE01', posicao=(-23.54, -46.31))
-    frota = [longe, perto] + [_veiculo(f'OUT{i:04d}', posicao=(-22.76, -47.11)) for i in range(3)]
+    frota = [longe, perto] + [_veiculo(f'OUT{i:04d}', posicao=(-23.31, -45.97)) for i in range(3)]
     k, pos = modulo.posicao_no_ranking(_carga(), perto, frota, {}, _hist(), JANELAS, AGORA)
     assert k['placa'] == 'PERTO01' and pos == 4      # empata em nota e km com os OUT: a placa desempata
     k, pos = modulo.posicao_no_ranking(_carga(), longe, frota, {}, _hist(), JANELAS, AGORA)
@@ -259,8 +259,8 @@ def test_procurar_carga_para_o_veiculo(monkeypatch):
     # a rota usa o relógio real: as validades (CNH, checklist, MOPP) também, senão o fixo do _veiculo vence com o tempo
     em_dia = {'posicao_em': agora, 'cnh_vence': agora + timedelta(days=400), 'checklist_vence': agora + timedelta(days=60),
               'mopp_vence': agora + timedelta(days=400)}
-    frota = [_veiculo('PERTO01', posicao=(-22.76, -47.11), **em_dia), _veiculo('LONGE01', posicao=(-23.54, -46.31), **em_dia),
-             _veiculo('TERC001', terceiro=True, posicao=(-22.76, -47.11), **em_dia)]
+    frota = [_veiculo('PERTO01', posicao=(-23.31, -45.97), **em_dia), _veiculo('LONGE01', posicao=(-23.54, -46.31), **em_dia),
+             _veiculo('TERC001', terceiro=True, posicao=(-23.31, -45.97), **em_dia)]
     monkeypatch.setattr(modulo, '_leituras_da_frota', lambda chaves=None: {
         'frota': (frota, agora), 'pvs': ({}, agora), 'historico': ({}, agora), 'janelas': (JANELAS, agora)})
     linhas = [_linha_veiculos(1, data=hoje.isoformat()), _linha_veiculos(2, data=(hoje + timedelta(days=5)).isoformat()),

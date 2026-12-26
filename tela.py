@@ -94,7 +94,7 @@ def classificar_origem(sugestao, extrator=None):
         if vezes:
             return _origem('historico', f'Histórico · {vezes.group(1)}×', f'Histórico do cliente: {vezes.group(1)} programações')
         if 'parecido' in t:
-            return _origem('historico', 'Histórico · parecido', 'Histórico do cliente: descricaoção parecida com a do e-mail')
+            return _origem('historico', 'Histórico · parecido', 'Histórico do cliente: descrição parecida com a do e-mail')
         pct = re.search(r'(\d+)%', texto)
         return _origem('historico', f'Histórico {pct.group(1)}%' if pct else 'Histórico', texto)
     if 'no e-mail' in t or t == 'remetente do e-mail':
@@ -250,7 +250,7 @@ def pares(carga, extrator):
         else:
             detalhe = 'Peso do e-mail'
             if ix.get('quantidade') and extrator == 'alfa_ot':
-                detalhe += '; volumes = peso ÷ peso da embalagem na descricaoção'
+                detalhe += '; volumes = peso ÷ peso da embalagem na descrição'
             if item.get('especie_volume') and not ix.get('especie'):
                 detalhe += '; espécie da última programação deste produto'
             if item.get('regra_volumes'):

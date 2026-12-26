@@ -170,7 +170,7 @@ _CABECALHO_ENCAMINHADO = re.compile(
 def remetente_encaminhado(corpo, dominios_internos=()):
     """(nome, email) do primeiro 'De: Nome <email>' externo do corpo, para e-mails encaminhados.
 
-    Pula enderecoços internos: num encaminhamento de algo que passou pelo grupo, o primeiro 'De:' é
+    Pula endereços internos: num encaminhamento de algo que passou pelo grupo, o primeiro 'De:' é
     "Fulano via Operacional <operacional@...>" e o autor de verdade aparece no 'De:' seguinte.
     """
     primeiro = None

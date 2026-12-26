@@ -1,13 +1,13 @@
 """Programação da Alfa/Alfa: texto padrão com um bloco por OT, separados por '-----'.
 
-    OT nr : 0005432730
+    OT nr : 0005510101
     Chegar às: ( 07:30:00 )
     Cliente: IOTA DO BRASIL INDUSTRIA QUIMICA
     Rua: ... , Número:
     Cidade: CANDEIAS , Estado: BA
     Local de Entrega RHO TRANSPORTES COM E IND LTDA      (opcional: entrega em outro lugar)
     Localidade: SAO PAULO
-    Material: 97998 - ACIDO ADIPICO SC 25 KG PALLET 1000 KG
+    Material: 90101 - ACIDO ADIPICO SC 25 KG PALLET 1000 KG
     Quantidade (KG): 6000.000
     Ponto de carregamento: Jacarei UPX Seca
     Rua: ... Cidade: JACAREI , Estado: SP

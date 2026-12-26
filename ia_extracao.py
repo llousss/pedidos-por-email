@@ -91,7 +91,7 @@ def ler_uploads(arquivos):
 
 
 def esquema(campos):
-    """Monta o response_schema: {nome: descricaoção} ou {nome: {'descricao': ..., 'enum': [...]}}.
+    """Monta o response_schema: {nome: descrição} ou {nome: {'descricao': ..., 'enum': [...]}}.
 
     Todos os campos são texto anulável, para o front continuar recebendo o mesmo formato de antes.
     """

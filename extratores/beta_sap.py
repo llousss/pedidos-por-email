@@ -50,7 +50,7 @@ def _data(texto):
 
 
 def _endereco(trecho):
-    """(cidade, uf) das linhas de um enderecoço: '81170-300 CURITIBA' e, na linha seguinte, 'Parana'."""
+    """(cidade, uf) das linhas de um endereço: '80000-000 CURITIBA' e, na linha seguinte, 'Parana'."""
     cep = _CEP_CIDADE.search(trecho or '')
     if not cep:
         return None, None

@@ -156,7 +156,7 @@ def usuario_atual():
 
 def _endereco_de_volta():
     """Caminho + query da tela pedida, para voltar a ela depois do login (o ?tv=1 da TV não se perde). O token da TV
-    nunca vai junto (não fica no enderecoço do login, no histórico nem no Referer)."""
+    nunca vai junto (não fica no endereço do login, no histórico nem no Referer)."""
     resto = [(k, v) for k, v in request.args.items(multi=True) if k != 'token']
     return request.path + (f'?{urlencode(resto)}' if resto else '')
 
@@ -226,7 +226,7 @@ def login_ou_tv(funcao):
 
 def _entrar_com_token_da_tv():
     """/mapa?...&token=...: token certo abre a sessão de TV; errado (ou acesso por token desligado) responde igual a
-    quem não tem login, com o mesmo freio do login. Nos dois casos o token sai do enderecoço."""
+    quem não tem login, com o mesmo freio do login. Nos dois casos o token sai do endereço."""
     destino = url_for('tela_mapa', tv=1)
     if usuario_atual():  # quem já está logado neste navegador segue com o próprio login (o token nem é conferido)
         return redirect(destino)
@@ -262,7 +262,7 @@ def login():
             session['marca'] = _marca_senha(usuario)
             DB.auditar(usuario['login'], 'login')
             proximo = request.args.get('proximo') or '/'
-            # tab/quebra de linha: o navegador as apaga do enderecoço ("/\t/x.com" vira "//x.com", outro site) e a quebra
+            # tab/quebra de linha: o navegador as apaga do endereço ("/\t/x.com" vira "//x.com", outro site) e a quebra
             # de linha no cabeçalho Location dá erro 500
             seguro = (proximo.startswith('/') and not proximo.startswith('//') and '\\' not in proximo
                       and not any(ord(ch) < 32 or ord(ch) == 127 for ch in proximo))

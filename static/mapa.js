@@ -64,7 +64,7 @@ function iniciarMapa() {
   }
   if (chkTerceiros && doEndereco.get('terceiros') === '1') chkTerceiros.checked = true;
   if (!dados.tv) lado.setAttribute('tabindex', '-1');  // a busca manda o foco para o painel (as setas e o Esc do painel valem)
-  // Endereço (ver urlDoEstado): semPush grava a seleção com replaceState (abrir o que o enderecoço pede, refazer a carga)
+  // Endereço (ver urlDoEstado): semPush grava a seleção com replaceState (abrir o que o endereço pede, refazer a carga)
   let semHistorico = false;
   const semPush = (fn) => { semHistorico = true; try { return fn(); } finally { semHistorico = false; } };
   const semPorcento = (h) => { try { return decodeURIComponent(h); } catch (_) { return h; } };
@@ -828,7 +828,7 @@ function iniciarMapa() {
 
   // "Copiar link": a URL desta tela como está (filtros + o que está aberto), para mandar a um colega
   const botaoCopiarLink = () => (dados.tv ? null : el('button', { type: 'button', class: 'botao peq', 'data-copiar-link': true,
-    title: 'Copiar o enderecoço desta tela, com os filtros e o que está aberto', text: 'Copiar link' }));
+    title: 'Copiar o endereço desta tela, com os filtros e o que está aberto', text: 'Copiar link' }));
 
   // Placa do link (#placa-X) que não está na leitura da frota do mapa
   function painelPlacaFora(placa) {
@@ -992,7 +992,7 @@ function iniciarMapa() {
         c.mensagem_id ? el('a', { href: `/mensagem/${c.mensagem_id}#carga-${c.id}`, text: 'E-mail de origem' }) : null,
         el('a', { href: `/encaixe?${dados.consulta}#carga-${c.id}`, text: 'Abrir no Encaixe' }),
         el('button', { type: 'button', class: 'link', 'data-copiar-link': true,
-          title: 'Copiar o enderecoço desta tela, com os filtros e a carga aberta', text: 'Copiar link' })),
+          title: 'Copiar o endereço desta tela, com os filtros e a carga aberta', text: 'Copiar link' })),
       temPonto(c) ? null : el('p', { class: 'chip amarelo', text: 'O local de coleta não tem latitude e longitude no ERP: a carga não aparece no mapa e a distância não conta na nota.' }),
       passo,
       estado.erroSug ? el('p', { class: 'chip vermelho', text: estado.erroSug }) : null,
@@ -1631,7 +1631,7 @@ function iniciarMapa() {
       desenharVeiculos();
       if (estado.primeira) {
         estado.primeira = false;
-        verNucleo();  // começa onde está a maior parte da frota (a seleção do enderecoço, se houver, enquadra depois)
+        verNucleo();  // começa onde está a maior parte da frota (a seleção do endereço, se houver, enquadra depois)
         aplicarEndereco();
       } else if (nova && estado.carga && estado.sug && podeUsar() && !estado.confirmar && !estado.salvando) {
         // só depois do 1º ranking (não aborta o que está chegando) e fora da confirmação (a lista não muda sob o clique)
@@ -1765,10 +1765,10 @@ function iniciarMapa() {
   }
   mapa.on('moveend', mostrarFora);
 
-  // ---- enderecoço da tela. Filtros na query (?base= &terceiros=1 &status= &coleta= &q=), gravados com replaceState: não
+  // ---- endereço da tela. Filtros na query (?base= &terceiros=1 &status= &coleta= &q=), gravados com replaceState: não
   // criam passos no Voltar. O que está aberto vai no hash (#carga-N, #placa-X, #carga-N&placa-X = veículo aberto a partir
   // da carga, #cargas-1,2 = cargas de um e-mail), com pushState: o Voltar do navegador desfaz a escolha. O resto da query
-  // (?dias=, ?de=&ate=, ?tv=1) fica como veio. Aplicar o enderecoço (popstate) grava com replaceState e só quando o hash
+  // (?dias=, ?de=&ate=, ?tv=1) fica como veio. Aplicar o endereço (popstate) grava com replaceState e só quando o hash
   // calculado opcao_12 do atual: não há laço escolher -> push -> popstate -> escolher.
   function urlDoEstado(hash) {
     const url = new URL(location.href);
@@ -1816,9 +1816,9 @@ function iniciarMapa() {
   const placaDaFrota = (p) => (estado.veiculos.some((v) => v.placa === p) ? p
     : (estado.veiculos.find((v) => v.placa_carreta === p) || {}).placa || p);
 
-  // Abre o que o enderecoço pede (1ª leitura da frota, Voltar/Avançar do navegador, hash editado à mão).
+  // Abre o que o endereço pede (1ª leitura da frota, Voltar/Avançar do navegador, hash editado à mão).
   function aplicarEndereco() {
-    if (estado.primeira || dados.tv) return;  // a 1ª leitura da frota chama de novo; a TV não abre nada pelo enderecoço
+    if (estado.primeira || dados.tv) return;  // a 1ª leitura da frota chama de novo; a TV não abre nada pelo endereço
     const a = lerHash();
     const placa = a.placa ? placaDaFrota(a.placa) : null;
     semPush(() => {
@@ -1833,7 +1833,7 @@ function iniciarMapa() {
         const igual = estado.lista && estado.lista.tipo === 'cargas' && estado.lista.ids.join() === a.cargas.join();
         if (!igual || estado.sel || estado.carga) abrirCargas(a.cargas);
       } else if (estado.sel || estado.carga || (estado.lista && estado.lista.tipo === 'cargas')) limparSelecao();
-      // hash que não abre nada (#foo, #cargas-1,x) ou que muda (carreta -> cavalo): acerta o enderecoço sem criar um passo
+      // hash que não abre nada (#foo, #cargas-1,x) ou que muda (carreta -> cavalo): acerta o endereço sem criar um passo
       // a mais no Voltar (sem isto, a repintura seguinte faria pushState e o Voltar cairia de novo no hash inválido)
       gravarSelecao();
     });

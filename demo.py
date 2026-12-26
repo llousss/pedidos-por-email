@@ -192,7 +192,7 @@ def _bloco_ot(ot, hora, cliente, cidade, uf, material, peso, obs, local_entrega=
     return (f'------------------------------\nOT nr : {ot:010d}\nChegar às: ( {hora}:00 )\n\n'
             f'Cliente: {cliente}\nRua: RUA EXEMPLO , Número: 100\nCidade: {cidade} , Estado: {uf}\n\n{entrega}'
             f'Material: {material}\nQuantidade (KG): {peso:.3f}\n\nTipo de Carga: Embalado\n'
-            f'Ponto de carregamento: Alfa Jacarei Fabrica\nRua: AV EXEMPLO , Número: 5005\nCidade: JACAREI , Estado: SP\n\n'
+            f'Ponto de carregamento: Alfa Jacarei Fabrica\nRua: AV EXEMPLO , Número: 100\nCidade: JACAREI , Estado: SP\n\n'
             f'OBS: {obs}\n\n')
 
 
@@ -205,8 +205,8 @@ def emails_de_exemplo(agora=None):
     assinatura = 'Atenciosamente,\nLogística Alfa\n'
     primeira = (f'Segue programação para {amanha:%d/%m}\n\n'
                 + _bloco_ot(5520417, '07:30', 'LAMBDAPLAST INDUSTRIA DE PLASTICOS', 'SUZANO', 'SP',
-                            '97998 - ACIDO ADIPICO SC 25 KG PALLET 1000 KG', 12000, 'CARGA 1\nCARRETA')
-                + _bloco_ot(5520418, '10:00', 'TINTAS OMEGA', 'GUARULHOS', 'SP', '28869 - ACETONA TAMBOR 160KG', 8960,
+                            '90101 - ACIDO ADIPICO SC 25 KG PALLET 1000 KG', 12000, 'CARGA 1\nCARRETA')
+                + _bloco_ot(5520418, '10:00', 'TINTAS OMEGA', 'GUARULHOS', 'SP', '90102 - ACETONA TAMBOR 160KG', 8960,
                             f'CARGA 2\nTRUCK\nENTREGA DIA {amanha + timedelta(days=1):%d/%m}\nONU 1090-33-3')
                 + assinatura)
     segunda = (f'Segue programação para {amanha:%d/%m}\n\n'

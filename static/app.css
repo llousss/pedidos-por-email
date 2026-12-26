@@ -550,7 +550,7 @@ table.veiculos { width: 100%; min-width: 1080px; border-collapse: collapse; font
 .veiculos tr.realce td { box-shadow: inset 0 2px 0 var(--primaria), inset 0 -2px 0 var(--primaria); }
 .veiculos tr.realce td:first-child { box-shadow: inset 6px 0 0 var(--faixa, transparent), inset 0 2px 0 var(--primaria), inset 0 -2px 0 var(--primaria); }
 .veiculos .c-carga { min-width: 9.5rem; }
-.veiculos .c-carga .ref { overflow-wrap: anywhere; }  /* referências longas sem espaço ("6103412143/4010211440") */
+.veiculos .c-carga .ref { overflow-wrap: anywhere; }  /* referências longas sem espaço ("2000000104/3000000102") */
 .veiculos .c-carga .cliente { font-weight: 700; color: var(--texto); text-decoration: none; }
 .veiculos .c-carga .cliente:hover { color: var(--primaria); text-decoration: underline; }
 .veiculos .docs { display: flex !important; flex-wrap: wrap; gap: .3rem; align-items: center; font-size: .8rem; color: var(--sutil); }

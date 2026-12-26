@@ -62,7 +62,7 @@ SCHEMA = {
                         'material_codigo': _campo(_TEXTO, 'código do material/produto no cliente (ex.: SAP); '
                                                           'null se não houver — NÃO usar o número do item/linha do '
                                                           'pedido (10, 20, 30...)'),
-                        'material_descricao': _campo(_TEXTO, 'descricaoção do material/produto'),
+                        'material_descricao': _campo(_TEXTO, 'descrição do material/produto'),
                         'especie': _campo(_TEXTO, 'embalagem: IBC, TAMBOR, BIG BAG, PALLET, SACO...'),
                         'quantidade': _campo(_NUMERO, 'quantidade de volumes/embalagens'),
                         'peso_kg': _campo(_NUMERO, 'peso em kg (26.500 kg = 26500)'),

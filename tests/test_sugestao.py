@@ -9,8 +9,8 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import sugestao as sg  # noqa: E402
 
 AGORA = datetime(2026, 10, 21, 14, 0)        # terça
-JACAREI = (-22.75636, -47.10976)            # Alfa Jacareí
-CAMPINAS = (-22.9056, -47.0608)
+JACAREI = (-23.3050, -45.9658)              # centro da cidade
+SAO_JOSE = (-23.1896, -45.8841)              # São José dos Campos, a cidade vizinha
 SUZANO = (-23.5428, -46.3108)
 GUARULHOS = (-23.4628, -46.5333)
 
@@ -18,8 +18,8 @@ GUARULHOS = (-23.4628, -46.5333)
 def _veiculo(placa='ABC1D23', **extra):
     v = {'placa': placa, 'placa_carreta': None, 'tipo': '2', 'cod_frota': 5, 'frota': 'CAMINHAO TRUCK', 'terceiro': False,
          'eixos': 3, 'lotacao': 12000.0, 'base': 'CAMPINAS', 'cod_motorista': 84, 'motorista': 'JOAO SILVA',
-         'motorista_ativo': True, 'cnh_vence': datetime(2099, 12, 31), 'posicao': CAMPINAS,
-         'posicao_em': AGORA - timedelta(minutes=3), 'velocidade': 0, 'ignicao': False, 'cidade': 'CAMPINAS',
+         'motorista_ativo': True, 'cnh_vence': datetime(2099, 12, 31), 'posicao': SAO_JOSE,
+         'posicao_em': AGORA - timedelta(minutes=3), 'velocidade': 0, 'ignicao': False, 'cidade': 'SAO JOSE DOS CAMPOS',
          # longe de vencer: o teste do mapa usa datetime.now(), não o AGORA, e uma data próxima quebraria sozinha
          'checklist_vence': datetime(2099, 12, 31), 'mopp_vence': datetime(2099, 12, 31), 'manutencao': False}
     v.update(extra)
@@ -41,7 +41,7 @@ def _pv(codigo=1, destino=SUZANO, entrega=AGORA + timedelta(hours=3), status='05
 
 
 JANELAS = {'des': {2501: {'n': 109, 'mediana': 118, 'p80': 219, 'abre': 9 * 60 + 51, 'fecha': 15 * 60 + 36, 'fds': False},
-                   16707: {'n': 65, 'mediana': 147, 'p80': 208, 'abre': 7 * 60 + 14, 'fecha': 9 * 60 + 32, 'fds': False}},
+                   90455: {'n': 65, 'mediana': 147, 'p80': 208, 'abre': 7 * 60 + 14, 'fecha': 9 * 60 + 32, 'fds': False}},
            'tom': {}, 'rem': {}}
 
 
@@ -59,7 +59,7 @@ def test_compatibilidade_aceita_trocas_que_fazem_sentido():
 
 
 def test_descarga_fora_da_janela_passa_para_o_proximo_dia():
-    delta = JANELAS['des'][16707]
+    delta = JANELAS['des'][90455]
     chegada = datetime(2026, 10, 21, 11, 0)              # Delta Guarulhos recebe 07:14-09:32 (+1 h de tolerância)
     assert sg.inicio_da_descarga(chegada, delta) == datetime(2026, 10, 22, 7, 14)
     assert sg.inicio_da_descarga(datetime(2026, 10, 21, 10, 15), delta) == datetime(2026, 10, 21, 10, 15)
@@ -102,7 +102,7 @@ def test_descarta_tipo_manutencao_capacidade_e_ocupado():
 def test_nota_e_afinidade():
     c = sg.avaliar(_carga(), _veiculo(), [], _hist(rem=14, des=2, tom=20, ultima=AGORA - timedelta(hours=60)), JANELAS, AGORA)
     assert c['partes']['disponibilidade'] == 35 and c['partes']['afinidade'] == 25 and c['partes']['rodizio'] == 5
-    assert c['partes']['proximidade'] == 25                  # Campinas -> Jacareí: menos de 30 km
+    assert c['partes']['proximidade'] == 25                  # São José dos Campos -> Jacareí: menos de 30 km
     assert c['partes']['capacidade'] == 6                    # 8 t em 12 t
     assert c['nota'] == 96 and not c['bloqueios']
 

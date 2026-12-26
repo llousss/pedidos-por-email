@@ -18,7 +18,7 @@ OLE = b'\xd0\xcf\x11\xe0\xa1\xb1\x1a\xe1'
 def _eml(nome, tipo, dados):
     m = EmailMessage()
     m['From'] = 'Alfa <support@alfa.example>'
-    m['Subject'] = 'COLETA - 4505280273'
+    m['Subject'] = 'COLETA - 1000000105'
     m['Message-ID'] = '<x@alfa.example>'
     m.set_content('Segue formulário de coleta em anexo.')
     principal, sub = tipo.split('/')
@@ -45,7 +45,7 @@ class _Celula:
 
 
 def test_celulas_do_xls_viram_texto_limpo():
-    assert entrada._celula_xls(_Celula(xlrd.XL_CELL_NUMBER, 4505280273.0), 0) == '4505280273'
+    assert entrada._celula_xls(_Celula(xlrd.XL_CELL_NUMBER, 1000000105.0), 0) == '1000000105'
     assert entrada._celula_xls(_Celula(xlrd.XL_CELL_NUMBER, 12.5), 0) == '12.5'
     assert entrada._celula_xls(_Celula(xlrd.XL_CELL_DATE, 46301.0), 0) == '06/10/2026'
     assert entrada._celula_xls(_Celula(xlrd.XL_CELL_DATE, 1 / 3), 0) == '08:00'

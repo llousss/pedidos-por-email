@@ -204,7 +204,7 @@ function iniciarFila() {
     }
   });
 
-  // Abas: a escolhida fica no enderecoço (#prontas), então F5 e "voltar" da mensagem caem na mesma aba.
+  // Abas: a escolhida fica no endereço (#prontas), então F5 e "voltar" da mensagem caem na mesma aba.
   const abas = [...document.querySelectorAll('[data-aba]')];
   const chavesAbas = abas.map((a) => a.dataset.aba);
   const notaEmails = document.querySelector('[data-nota-periodo="emails"]');
@@ -231,7 +231,7 @@ function iniciarFila() {
     let lembrada = null;  // "← Fila" da mensagem volta sem o #: usa a última aba aberta nesta sessão
     try { lembrada = sessionStorage.getItem('fila:aba'); } catch (_) { /* segue sem */ }
     if (chavesAbas.includes(lembrada)) return lembrada;
-    // sem aba no enderecoço: a primeira que tem algo a fazer
+    // sem aba no endereço: a primeira que tem algo a fazer
     return ['conferir', 'repetidas', 'prontas'].find((c) => document.querySelector(`[data-fila-grupo="${c}"]`).children.length)
       || 'concluidas';
   }

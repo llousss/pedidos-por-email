@@ -18,17 +18,17 @@ CFG = processamento.carregar_config(os.path.dirname(os.path.dirname(os.path.absp
 
 
 @pytest.mark.parametrize('assunto, remetente, esperado', [
-    ('RE: RECUSA MERCADORIA PREÇO DIVERGENTE OT 5433537', 'alfa', 'recusa de mercadoria'),
-    ('Atenção: Beta – Oferta de Carga FO 6103410146', 'beta', 'oferta de carga do Fretex'),
+    ('RE: RECUSA MERCADORIA PREÇO DIVERGENTE OT 5510203', 'alfa', 'recusa de mercadoria'),
+    ('Atenção: Beta – Oferta de Carga FO 2000000102', 'beta', 'oferta de carga do Fretex'),
     ('Oferta de Carga - Tecno - Osasco | Urgente', 'beta', None),
-    ('CASE-0002434672:Supplier Inquiry received: Purchase Order', 'alfa', 'atendimento Alfa (CASE)'),
-    ('CASE-0002435893:POC - COLETA -  4505278897', 'alfa', None),
-    ('COLETA PEDIDO DE COMPRA: 4505271312', 'gama', None),
-    ('RE: Gama - Pedido de compras 4505441285', 'gama', 'pedido de compras Gama'),
+    ('CASE-0001000001:Supplier Inquiry received: Purchase Order', 'alfa', 'atendimento Alfa (CASE)'),
+    ('CASE-0001000002:POC - COLETA -  1000000102', 'alfa', None),
+    ('COLETA PEDIDO DE COMPRA: 1000000101', 'gama', None),
+    ('RE: Gama - Pedido de compras 1000000103', 'gama', 'pedido de compras Gama'),
     ('Resposta automática: Programação Agrimax - Maringá', 'gama', 'resposta automática'),
     ('Programação para 06/10 - TRANSPORTADORA EXEMPLO', 'alfa', None),
     ('RE: DOCUMENTOS PARA EMISSÃO DE DANFE - GAMA', 'gama', 'nota fiscal / DANFE'),
-    ('RE: NF 63486/28537 MATERIAL DISPONÍVEL PARA COLETA', 'alfa', None),
+    ('RE: NF 90201/90202 MATERIAL DISPONÍVEL PARA COLETA', 'alfa', None),
 ])
 def test_filtro_de_assunto(assunto, remetente, esperado):
     assert processamento.filtro_assunto(CFG, {'id': remetente}, assunto) == esperado
@@ -45,12 +45,12 @@ def _carga(ref=None, destino='CLIENTE X', peso=12000, data='2026-10-07', hora='0
 
 
 def test_chave_da_carga_muda_quando_a_resposta_altera_algo():
-    base = processamento.chave_carga(_carga('5433537'))
-    assert processamento.chave_carga(_carga('5433537', peso=12010)) == base       # arredonda
-    assert processamento.chave_carga(_carga('5433537', hora='10:00')) != base     # mudou o horário
+    base = processamento.chave_carga(_carga('5510203'))
+    assert processamento.chave_carga(_carga('5510203', peso=12010)) == base       # arredonda
+    assert processamento.chave_carga(_carga('5510203', hora='10:00')) != base     # mudou o horário
     assert processamento.chave_carga(_carga(None)) == processamento.chave_carga(_carga(None, destino='cliente  x'))
     # a mesma referência para dois destinatários são duas cargas (uma PC cada)
-    assert processamento.chave_carga(_carga('5433537', destino='OUTRO')) != base
+    assert processamento.chave_carga(_carga('5510203', destino='OUTRO')) != base
 
 
 def test_uma_carga_por_destinatario():
@@ -59,10 +59,10 @@ def test_uma_carga_por_destinatario():
     junta = {**_carga(None), 'coleta_nome': 'Armazém Kappa', 'entrega_terminal_nome': 'Troca Transp.',
              'itens': [item('Vedabem do Brasil', 21), item('Termica Gestao', 1045, 'Americana'),
                        item('Fenix Delfos', 1090, 'Americana'), item('TERMICA  GESTAO', 20, 'AMERICANA')]}
-    cargas, separadas = processamento.separar_por_destinatario([junta, _carga('5433537')])
+    cargas, separadas = processamento.separar_por_destinatario([junta, _carga('5510203')])
     assert separadas == [3] and len(cargas) == 4
     assert [[i['peso_kg'] for i in c['itens']] for c in cargas[:3]] == [[21], [1045, 20], [1090]]  # mesmo cliente segue junto
-    assert all(c['coleta_nome'] == 'Armazém Kappa' for c in cargas[:3]) and cargas[3]['ref_cliente'] == '5433537'
+    assert all(c['coleta_nome'] == 'Armazém Kappa' for c in cargas[:3]) and cargas[3]['ref_cliente'] == '5510203'
     assert junta['itens'][0] is not cargas[0]['itens'][0]  # cópias: editar uma carga não mexe na outra
     vazio = {**_carga(None), 'itens': [item('ALFA', 10, 'JACAREI'), item('Alfa', 20), item(None, 30, 'Jacarei')]}
     assert processamento.separar_por_destinatario([vazio]) == ([vazio], [])  # campo vazio não separa
@@ -94,11 +94,11 @@ def _planilha():
     aba.append(['DATA DE CARREGAMENTO', 'TRANSPORTADORA', 'OC', 'CHEGADA DO VEÍCULO', 'FORNECIMENTO', 'Nº TRANSPORTE',
                 'CLIENTE', 'CIDADE RECEBEDOR ORDEM', 'INCOTERM', 'ZT', 'Transportadora de redespacho',
                 'Cidade do redespacho', 'PRODUTO', 'PESO LÍQUIDO', 'UM.', 'QTE PALLETS', 'VEÍCULO', 'MOTORISTA', 'PLACA'])
-    aba.append([datetime(2026, 10, 7), 'TRANSPX', 1, None, 7620625610, '4121961551\xa0', 'CLIENTE A', 'CABREUVA', 'CIP',
+    aba.append([datetime(2026, 10, 7), 'TRANSPX', 1, None, 8000000010, '7000000101\xa0', 'CLIENTE A', 'CABREUVA', 'CIP',
                 'BRSP25', None, None, 'PRODUTO 1200KG', 12000, 'KG', 12, 'TRUCK'])
-    aba.append([datetime(2026, 10, 7), 'TRANSPX', 1, None, 7620625611, '4121961551', 'CLIENTE B', 'LOUVEIRA', 'CIP',
+    aba.append([datetime(2026, 10, 7), 'TRANSPX', 1, None, 8000000011, '7000000101', 'CLIENTE B', 'LOUVEIRA', 'CIP',
                 'BRSP25', None, None, 'PRODUTO 2', 2400, 'KG', 2, 'TRUCK'])
-    aba.append([datetime(2026, 10, 7), 'TRANSPX', 2, None, 7620625612, '4121961552', 'CLIENTE C', 'CAMPINAS', 'CIP',
+    aba.append([datetime(2026, 10, 7), 'TRANSPX', 2, None, 8000000012, '7000000102', 'CLIENTE C', 'CAMPINAS', 'CIP',
                 'BRSP25', None, None, 'PRODUTO 3', 1000, 'KG', 1, 'CARRETA'])
     aba.append([None] * 13 + [15400, None, 15])  # linha de totais
     saida = io.BytesIO()
@@ -113,25 +113,25 @@ def test_planilha_delta_agrupa_por_transporte():
     cargas, avisos = delta_xlsx.extrair(msg)
     assert avisos == []
     # um transporte com dois clientes são duas PCs (REF_PEDIDO = transporte nas duas)
-    assert [c['ref_cliente'] for c in cargas] == ['4121961551', '4121961551', '4121961552']
+    assert [c['ref_cliente'] for c in cargas] == ['7000000101', '7000000101', '7000000102']
     primeira = cargas[0]
     assert primeira['coleta_data'] == '2026-10-07' and primeira['tipo_veiculo'] == 'TRUCK'
     assert [[i['destinatario_nome'] for i in c['itens']] for c in cargas] == [['CLIENTE A'], ['CLIENTE B'], ['CLIENTE C']]
     assert primeira['itens'][0]['quantidade'] == 12 and primeira['itens'][0]['peso_kg'] == 12000.0
-    assert primeira['notas'] == 'Planilha s.xlsx · fornecimento 7620625610'
+    assert primeira['notas'] == 'Planilha s.xlsx · fornecimento 8000000010'
     assert cargas[2]['tipo_veiculo'] == 'CARRETA'
     assert processamento.separar_por_destinatario(cargas)[1] == []  # nada mais para separar
 
 
 def test_planilha_delta_redespacho_e_de_cada_cliente():
-    """Planilha de 24/11/2026: transporte 4122084495 com PCM (FCA, redespacho Brisa) e Megasoldas (CIP,
+    """Planilha de 24/11/2026: transporte 7000000103 com PCM (FCA, redespacho Brisa) e Megasoldas (CIP,
     direto). O redespacho de um não pode virar o terminal de entrega do outro."""
     from openpyxl import load_workbook
     livro = load_workbook(io.BytesIO(_planilha()))
     aba = livro.active
     aba['K7'], aba['L7'] = 'BRISA SERRA DO BRASIL', 'GUARULHOS'      # CLIENTE A: FCA com redespacho
     aba.insert_rows(9)
-    for col, valor in zip('ABCDEFGHIJKLMNOP', [datetime(2026, 10, 7), 'TRANSPX', 1, None, 7620625613, '4121961551',
+    for col, valor in zip('ABCDEFGHIJKLMNOP', [datetime(2026, 10, 7), 'TRANSPX', 1, None, 8000000013, '7000000101',
                                                'CLIENTE A', 'CABREUVA', 'FCA', 'BRSP25', None, None, 'PRODUTO 4', 500,
                                                'KG', 1]):
         aba[f'{col}9'] = valor                                          # 2ª linha do CLIENTE A, sem redespacho
@@ -142,7 +142,7 @@ def test_planilha_delta_redespacho_e_de_cada_cliente():
     a, b, _ = delta_xlsx.extrair(msg)[0]
     assert [i['peso_kg'] for i in a['itens']] == [12000.0, 500.0]
     assert (a['entrega_terminal_nome'], a['entrega_terminal_cidade']) == ('BRISA SERRA DO BRASIL', 'GUARULHOS')
-    assert a['notas'].endswith('fornecimentos 7620625610, 7620625613')
+    assert a['notas'].endswith('fornecimentos 8000000010, 8000000013')
     assert (b['entrega_terminal_nome'], b['entrega_terminal_cidade']) == (None, None)
 
 
@@ -155,11 +155,11 @@ def test_destinatario_de_outra_cidade_nao_e_sugerido():
                 'CIDADE': cidade, 'ESTADO': 'SP', 'N': n}
     historico = [cli(2301, 'PIPLAST INDUSTRIA & COMERCIO DE COMPONENTES PLASTICOS LTDA', 'VINHEDO', 4)]
     cadastro = [cli(2301, 'PIPLAST INDUSTRIA & COMERCIO DE COMPONENTES PLASTICOS LTDA', 'VINHEDO'),
-                cli(18289, 'PCM COMPONENTES E MODULOS PLASTICOS INDUSTRIA E COMERCIO LTDA', 'ITABIRA')]
+                cli(90466, 'PCM COMPONENTES E MODULOS PLASTICOS INDUSTRIA E COMERCIO LTDA', 'ITABIRA')]
     r = depara.Resolvedor(conn=None)
     r._linhas = lambda sql, *p: (historico if 'GROUP BY' in sql else cadastro if 'TOP 60' in sql else [])
     s = r.destinatario(1401, {'destinatario_nome': 'PCM COMPONENTES E MODULOS PLAS', 'destinatario_cidade': 'ITABIRA'})
-    assert s['valor'] == 18289
+    assert s['valor'] == 90466
     # mesmo nome em outra cidade ainda aparece, mas pede conferência
     s = r.destinatario(1401, {'destinatario_nome': 'PIPLAST INDUSTRIA E COMERCIO', 'destinatario_cidade': 'CAMPINAS'})
     assert s['valor'] == 2301 and s['confianca'] == 'media'
@@ -168,20 +168,20 @@ def test_destinatario_de_outra_cidade_nao_e_sugerido():
 def test_produto_igual_ou_generico_nunca_so_parecido():
     import depara
     historico = [{'COD_PRODUTO': 18, 'DESCRICAO': 'DIVERSOS', 'N': 38},
-                 {'COD_PRODUTO': 20275, 'DESCRICAO': 'POL. A 218 V30 PT 34NG 25KG 5H4', 'N': 6},
-                 {'COD_PRODUTO': 20299, 'DESCRICAO': 'POL.A 218 V30 BK 34NG B-1 25KG 5H4', 'N': 3}]
-    cadastro = [{'COD_PRODUTO': 20333, 'DESCRICAO': 'PA66 IND FV30 PRETO (NB) 25KG'}]
+                 {'COD_PRODUTO': 90303, 'DESCRICAO': 'POL. A 500 V30 PT 56QR 25KG 5H4', 'N': 6},
+                 {'COD_PRODUTO': 90304, 'DESCRICAO': 'POL.A 500 V30 BK 56QR B-1 25KG 5H4', 'N': 3}]
+    cadastro = [{'COD_PRODUTO': 90305, 'DESCRICAO': 'PA66 IND FV30 PRETO (NB) 25KG'}]
     r = depara.Resolvedor(conn=None)
     r._linhas = lambda sql, *p: (historico if 'GROUP BY' in sql else cadastro if 'TOP 200' in sql
                                  else [h for h in historico if h['COD_PRODUTO'] == p[0]])
     produto = lambda descricao, generico=18: r.produto(1401, {'material_descricao': descricao}, generico)
-    s = produto('POL.A 218 V30 PT 34NG 25KG 5H4')                       # igual sem o espaço/ponto
-    assert (s['valor'], s['confianca']) == (20275, 'alta')
+    s = produto('POL.A 500 V30 PT 56QR 25KG 5H4')                       # igual sem o espaço/ponto
+    assert (s['valor'], s['confianca']) == (90303, 'alta')
     s = produto('PA66 IND FV30 PRETO (NB) 25KG 5H4')                    # no cadastro, sem a embalagem
-    assert (s['valor'], s['confianca']) == (20333, 'media')
-    s = produto('POL.A 218 V40 BK 21N BR 25KG 5H4')                     # outro grau: genérico, não o "parecido"
+    assert (s['valor'], s['confianca']) == (90305, 'media')
+    s = produto('POL.A 500 V40 BK 43T BR 25KG 5H4')                     # outro grau: genérico, não o "parecido"
     assert (s['valor'], s['confianca']) == (18, 'media')
-    assert produto('POL.A 218 V40 BK 21N BR 25KG 5H4', generico=None)['valor'] == 20299  # sem genérico: como antes
+    assert produto('POL.A 500 V40 BK 43T BR 25KG 5H4', generico=None)['valor'] == 90304  # sem genérico: como antes
 
 
 def test_ref_repetida_so_conta_pcs_recentes(monkeypatch):
@@ -190,11 +190,11 @@ def test_ref_repetida_so_conta_pcs_recentes(monkeypatch):
     resolvedor = depara.Resolvedor(conn=None)
     monkeypatch.setattr(resolvedor, '_linhas', lambda sql, *p: chamadas.append((sql, p)) or [])
     monkeypatch.delenv('DIAS_REF_REPETIDA', raising=False)
-    resolvedor.ja_cadastrada(1401, '4121961551')
+    resolvedor.ja_cadastrada(1401, '7000000101')
     sql, params = chamadas[-1]
     assert 'DATEADD(DAY, ?, GETDATE())' in sql and params[1:4] == (1401, 1401, -60)  # COD_TOMADOR IN (tomador, principal)
     monkeypatch.setenv('DIAS_REF_REPETIDA', '30')
-    resolvedor.ja_cadastrada(1401, '4121961551')
+    resolvedor.ja_cadastrada(1401, '7000000101')
     assert chamadas[-1][1][3] == -30
 
 
@@ -208,20 +208,20 @@ def test_fila_filtra_pelo_periodo_e_traz_os_codigos_das_pcs():
     db.salvar_mensagem(pendente, 'pronta')
     db.substituir_cargas(nid, [(_carga(), {'x': 1}), (_carga(), {'x': 2}), (_carga(), {'x': 3})])
     c1, c2, c3 = (c['id'] for c in db.cargas(nid))
-    db.atualizar_carga(c1, status='cadastrada', codigo_prc=110741)
-    db.atualizar_carga(c2, status='cadastrada', codigo_prc=110740)
+    db.atualizar_carga(c1, status='cadastrada', codigo_prc=201011)
+    db.atualizar_carga(c2, status='cadastrada', codigo_prc=201010)
     db.atualizar_carga(c3, status='descartada')
     pid = next(m['id'] for m in db.fila('2026-09-02', '2026-09-02'))
     db.substituir_cargas(pid, [(_carga(), {'x': 4})])
     fila = {m['assunto']: m for m in db.fila('2026-10-02', '2026-10-06')}
     assert set(fila) == {'Coleta nova'}  # o período vale para tudo; pendente de fora vira aviso
-    assert fila['Coleta nova']['pcs'] == [110740, 110741]
+    assert fila['Coleta nova']['pcs'] == [201010, 201011]
     assert db.pendentes_fora_do_periodo('2026-10-02', '2026-10-06') == {'n': 1, 'desde': '2026-09-02', 'ate': '2026-09-02'}
     assert db.pendentes_fora_do_periodo('2026-09-01', '2026-09-02')['n'] == 0
     assert {m['assunto'] for m in db.fila('2026-09-01', '2026-09-01')} == {'Coleta antiga'}
     # busca: todo o histórico; cada palavra em qualquer campo (assunto, corpo, cargas, nº da PC)
     assert {m['assunto'] for m in db.buscar_mensagens('coleta')} == {'Coleta antiga', 'Coleta nova', 'Coleta pendente'}
-    assert [m['assunto'] for m in db.buscar_mensagens('110741')] == ['Coleta nova']
+    assert [m['assunto'] for m in db.buscar_mensagens('201011')] == ['Coleta nova']
     assert [m['assunto'] for m in db.buscar_mensagens('coleta pendente')] == ['Coleta pendente']
     assert db.buscar_mensagens('100%') == [] and db.buscar_mensagens('  ') == []
 
@@ -246,7 +246,7 @@ def test_remontar_so_troca_as_pendentes(monkeypatch):
                                 'pronta', remetente_id='gama')
     db.substituir_cargas(mid, [(_carga('1'), {'versao': 'teste'}), (_carga('2'), {'versao': 'teste'})])
     feita, pendente = db.cargas(mid)
-    db.atualizar_carga(feita['id'], status='cadastrada', codigo_prc=114300)
+    db.atualizar_carga(feita['id'], status='cadastrada', codigo_prc=204300)
 
     class Conexao:
         fechada = False
@@ -273,13 +273,13 @@ def test_concluidas_por_carga_e_totais():
     db.substituir_cargas(mid, [(_carga('1'), {'itens': []}), (_carga('2'), {'itens': []}), (_carga('3'), {'itens': []})])
     db.substituir_cargas(nao_prog, [(_carga('9'), {'itens': []})])
     a, b, c = db.cargas(mid)
-    db.atualizar_carga(a['id'], status='cadastrada', codigo_prc=114301, usuario='JOANA', cadastrado_em='2026-10-06T10:00:00')
+    db.atualizar_carga(a['id'], status='cadastrada', codigo_prc=204301, usuario='JOANA', cadastrado_em='2026-10-06T10:00:00')
     db.atualizar_carga(b['id'], status='descartada', usuario='OPERADOR')
     db.auditar('OPERADOR', 'descartou', mid, b['id'], 'já está no ERP')
     db.atualizar_carga(db.cargas(nao_prog)[0]['id'], status='descartada', usuario='OPERADOR')  # "Não é programação"
     hoje = datetime.now().date().isoformat()
     itens = db.concluidas('2026-10-01', hoje)
-    assert [(i['status'], i['codigo_prc'], i['total_mensagem']) for i in itens] == [('descartada', None, 3), ('cadastrada', 114301, 3)]
+    assert [(i['status'], i['codigo_prc'], i['total_mensagem']) for i in itens] == [('descartada', None, 3), ('cadastrada', 204301, 3)]
     assert itens[0]['motivo'] == 'já está no ERP' and itens[1]['quando'].startswith('2026-10-06')
     total = db.totais_concluidas('2026-10-01', hoje)
     assert (total['cadastradas'], total['descartadas'], total['mensagens'], total['por_usuario']) == (1, 1, 1, {'JOANA': 1})

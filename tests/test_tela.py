@@ -26,9 +26,9 @@ def _msg(corpo):
 def test_alfa_guarda_o_trecho_de_cada_ot():
     cargas, _ = alfa_ot.extrair(_msg(ALFA))
     primeira, segunda = (ALFA[c['trecho']['inicio']:c['trecho']['fim']] for c in cargas)
-    assert primeira.startswith('OT nr : 0005432730') and primeira.endswith('TRUCK')
+    assert primeira.startswith('OT nr : 0005510101') and primeira.endswith('TRUCK')
     assert '-----' not in primeira
-    assert segunda.startswith('OT nr : 0005433216') and segunda.endswith('ONU 1090-33-3')
+    assert segunda.startswith('OT nr : 0005510102') and segunda.endswith('ONU 1090-33-3')
     assert 'Atenciosamente' not in segunda  # assinatura fica fora do trecho
 
 
@@ -40,9 +40,9 @@ def test_localizar_trecho_da_ia_ignora_espacos_e_maiusculas():
 
 
 def test_localizar_trecho_sem_literal_cai_na_linha_da_referencia():
-    corpo = 'Pedido 4510\nRemessa: 0081234 para Curitiba\nobrigado'
-    t = modelo.localizar_trecho(corpo, None, '81234')
-    assert corpo[t['inicio']:t['fim']] == 'Remessa: 0081234 para Curitiba'
+    corpo = 'Pedido 4510\nRemessa: 0090701 para Curitiba\nobrigado'
+    t = modelo.localizar_trecho(corpo, None, '90701')
+    assert corpo[t['inicio']:t['fim']] == 'Remessa: 0090701 para Curitiba'
     assert modelo.localizar_trecho(corpo, 'texto que não existe', None) is None
 
 
@@ -52,18 +52,18 @@ def _carga(ordem, proposta, status='pendente', extraido=None, **extra):
 
 def test_proposta_antiga_sem_trecho_acha_o_bloco_pela_ot():
     mensagem = {'corpo': ALFA, 'extrator': 'alfa_ot'}
-    cargas = [_carga(1, _proposta(ref_cliente='5432730'), extraido={'ref_cliente': '5432730'}),
-              _carga(2, _proposta(ref_cliente='5433216'), extraido={'ref_cliente': '5433216'})]
+    cargas = [_carga(1, _proposta(ref_cliente='5510101'), extraido={'ref_cliente': '5510101'}),
+              _carga(2, _proposta(ref_cliente='5510102'), extraido={'ref_cliente': '5510102'})]
     posicoes = tela.trechos(mensagem, cargas)
-    assert ALFA[slice(*posicoes[2])].startswith('OT nr : 0005433216')
+    assert ALFA[slice(*posicoes[2])].startswith('OT nr : 0005510102')
     blocos = tela.segmentar(mensagem, cargas, [tela.visao(c, 'alfa_ot') for c in cargas])
     assert [b['tipo'] for b in blocos] == ['texto', 'carga', 'carga', 'recolhido']  # assinatura recolhida
     assert ''.join(t for t, _ in blocos[1]['partes']) == ALFA[slice(*posicoes[1])]
 
 
 def test_marcar_destaca_os_valores_usados():
-    partes = tela.marcar('OT nr : 0005432730\nQuantidade (KG): 6000.000\nCliente: ACME', ['ACME'], [6000.0], '5432730')
-    assert [t for t, marcado in partes if marcado] == ['0005432730', '6000.000', 'ACME']
+    partes = tela.marcar('OT nr : 0005510101\nQuantidade (KG): 6000.000\nCliente: ACME', ['ACME'], [6000.0], '5510101')
+    assert [t for t, marcado in partes if marcado] == ['0005510101', '6000.000', 'ACME']
 
 
 # ---------------------------------------------------------------------------------- situação
@@ -77,22 +77,22 @@ def test_situacao_e_confirmar_sem_trocar():
 
 
 def test_referencia_repetida_pede_decisao_e_gravar_aceita_so_a_pc_vista():
-    duplicada = {'CODIGO': 114099, 'SITUACAO': 'D', 'INCLUIDO_POR': 'JOANA', 'INCLUIDO_EM': '2026-09-30 18:07'}
+    duplicada = {'CODIGO': 204010, 'SITUACAO': 'D', 'INCLUIDO_POR': 'JOANA', 'INCLUIDO_EM': '2026-09-30 18:07'}
     proposta = _proposta(duplicadas=[duplicada])
     visao = tela.visao(_carga(1, proposta), 'alfa_ot')
-    assert visao['situacao'] == 'duplicada' and visao['duplicadas'][0]['codigo'] == 114099
-    assert 'PC 114099' in visao['porque']
+    assert visao['situacao'] == 'duplicada' and visao['duplicadas'][0]['codigo'] == 204010
+    assert 'PC 204010' in visao['porque']
 
     class ComDuplicada(ResolvedorFalso):
         def ja_cadastrada(self, cod_remetente, ref):
             return [duplicada]
-    assert programacao.gravar(ConexaoFalsa(), proposta, ComDuplicada(), 'JOANA', aceitas=[114099]) == (114128, None)
+    assert programacao.gravar(ConexaoFalsa(), proposta, ComDuplicada(), 'JOANA', aceitas=[204010]) == (204020, None)
 
     class OutraNova(ResolvedorFalso):  # apareceu outra PC com a mesma ref. depois que o operador olhou
         def ja_cadastrada(self, cod_remetente, ref):
-            return [duplicada, {**duplicada, 'CODIGO': 114200}]
-    with pytest.raises(ValueError, match='114200'):
-        programacao.gravar(ConexaoFalsa(), proposta, OutraNova(), 'JOANA', aceitas=[114099])
+            return [duplicada, {**duplicada, 'CODIGO': 204200}]
+    with pytest.raises(ValueError, match='204200'):
+        programacao.gravar(ConexaoFalsa(), proposta, OutraNova(), 'JOANA', aceitas=[204010])
 
 
 def test_origem_em_cinco_tipos():
@@ -121,14 +121,14 @@ def cliente():
     tipo_operacao = {**_sug('SILICA'), 'confianca': 'media', 'origem': 'família do produto'}
     cargas, _ = alfa_ot.extrair(_msg(ALFA))
 
-    def _proposta_tixosil(**extra):  # produto da família da regra SILICA (remetentes.json)
+    def _proposta_omisil(**extra):  # produto da família da regra SILICA (remetentes.json)
         p = _proposta(**extra)
-        p['itens'][0]['cod_produto'] = {**_sug(10161), 'rotulo': '10161 · OMISIL 38AB BAG 20KG'}
+        p['itens'][0]['cod_produto'] = {**_sug(90302), 'rotulo': '90302 · OMISIL 45CD BAG 20KG'}
         return p
     modulo.DB.substituir_cargas(mensagem_id, [
-        (cargas[0], _proposta_tixosil(ref_cliente='5432730', tipo_operacao=dict(tipo_operacao))),
-        (cargas[1], _proposta_tixosil(ref_cliente='5433216', tipo_operacao=dict(tipo_operacao),
-                              duplicadas=[{'CODIGO': 114099, 'INCLUIDO_POR': 'JOANA', 'INCLUIDO_EM': '2026-09-30 18:07'}])),
+        (cargas[0], _proposta_omisil(ref_cliente='5510101', tipo_operacao=dict(tipo_operacao))),
+        (cargas[1], _proposta_omisil(ref_cliente='5510102', tipo_operacao=dict(tipo_operacao),
+                              duplicadas=[{'CODIGO': 204010, 'INCLUIDO_POR': 'JOANA', 'INCLUIDO_EM': '2026-09-30 18:07'}])),
     ])
     c = modulo.app.test_client()
     c.post('/login', data={'login': 'TESTE', 'senha': 'x'})
@@ -182,28 +182,28 @@ def test_salvar_devolve_a_carga_atualizada(cliente):
 
 def test_cadastrar_ref_repetida_sem_aceitar_e_recusado(cliente):
     r = cliente.post(f'/api/carga/{cliente.cargas[1]}/cadastrar', json={}, headers=H)
-    assert r.status_code == 409 and r.get_json()['duplicadas'] == [114099]
+    assert r.status_code == 409 and r.get_json()['duplicadas'] == [204010]
 
 
 def test_ref_repetida_pela_pc_de_outra_carga_do_mesmo_email_nao_bloqueia(cliente):
-    """Delta: a mesma solicitação (4122091355) em várias coletas da planilha; a PC da 1ª não trava a 2ª."""
+    """Delta: a mesma solicitação (7000000104) em várias coletas da planilha; a PC da 1ª não trava a 2ª."""
     import app as modulo
     mensagem_id, _ = modulo.DB.salvar_mensagem(
         Mensagem(message_id='<delta>', remetente='x@delta.example', remetente_nome='X', assunto='Solicitação de Carregamento',
                  data=datetime(2026, 11, 25, 9, 15), corpo='Segue programação', anexos=[]), 'pronta')
-    irma = {'CODIGO': 116079, 'INCLUIDO_POR': 'JOANA', 'INCLUIDO_EM': '2026-11-25 11:24'}
+    irma = {'CODIGO': 206070, 'INCLUIDO_POR': 'JOANA', 'INCLUIDO_EM': '2026-11-25 11:24'}
 
     def delta(**extra):
-        p = _proposta(ref_cliente='4122091355', **extra)
-        p['itens'][0]['ref_pedido'] = '4122091355'
+        p = _proposta(ref_cliente='7000000104', **extra)
+        p['itens'][0]['ref_pedido'] = '7000000104'
         return p
-    modulo.DB.substituir_cargas(mensagem_id, [({'ref_cliente': '4122091355'}, delta()),
-                                              ({'ref_cliente': '4122091355'}, delta(duplicadas=[irma])),
-                                              ({'ref_cliente': '4122091355'}, delta(duplicadas=[irma]))])
+    modulo.DB.substituir_cargas(mensagem_id, [({'ref_cliente': '7000000104'}, delta()),
+                                              ({'ref_cliente': '7000000104'}, delta(duplicadas=[irma])),
+                                              ({'ref_cliente': '7000000104'}, delta(duplicadas=[irma]))])
     primeira, segunda, terceira = (c['id'] for c in modulo.DB.cargas(mensagem_id))
-    # antes da 1ª ser cadastrada, a 116079 é de outro e-mail: continua pedindo "é outra carga"
+    # antes da 1ª ser cadastrada, a 206070 é de outro e-mail: continua pedindo "é outra carga"
     assert cliente.post(f'/api/carga/{segunda}/cadastrar', json={}, headers=H).status_code == 409
-    modulo.DB.atualizar_carga(primeira, status='cadastrada', codigo_prc=116079, usuario='JOANA')
+    modulo.DB.atualizar_carga(primeira, status='cadastrada', codigo_prc=206070, usuario='JOANA')
     assert 'Esta referência já está no ERP' not in cliente.get(f'/mensagem/{mensagem_id}').get_data(as_text=True)
 
     chamou = []
@@ -216,7 +216,7 @@ def test_ref_repetida_pela_pc_de_outra_carga_do_mesmo_email_nao_bloqueia(cliente
         assert cliente.post(f'/api/carga/{terceira}/cadastrar', json={}, headers=H).status_code == 500 and chamou
     finally:
         modulo.conectar_erp = antes
-    assert modulo._pcs_do_mesmo_email(modulo.DB.carga(terceira)) == {116079}
+    assert modulo._pcs_do_mesmo_email(modulo.DB.carga(terceira)) == {206070}
 
 
 def test_fila_em_json_com_versao(cliente):
@@ -246,7 +246,7 @@ def test_descartar_atualiza_sem_recarregar(cliente):
 
 def test_busca_de_email_em_todo_o_historico(cliente):
     # o e-mail do teste é de 30/09, fora do período padrão da fila: a busca acha mesmo assim (pela OT)
-    r = cliente.get('/api/buscar-emails?q=5432730').get_json()
+    r = cliente.get('/api/buscar-emails?q=5510101').get_json()
     assert [m['id'] for m in r['mensagens']] == [cliente.mensagem_id] and not r['limite']
     assert cliente.get('/api/buscar-emails?q=x').get_json()['mensagens'] == []
     assert cliente.get('/api/buscar-emails?q=naoexiste123').get_json()['mensagens'] == []

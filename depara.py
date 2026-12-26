@@ -101,8 +101,8 @@ _PAR_DO_TOMADOR = {**HISTORICO_DO_TOMADOR, **{principal: unidade for unidade, pr
 
 
 def variantes_ref(ref):
-    """Formas da mesma referência no REF_PEDIDO: 'OT 5460998' também aparece como '5460998', 'OM 24497351' como
-    'OM24497351', 'CC 7592-7118' como 'CC7592-7118'."""
+    """Formas da mesma referência no REF_PEDIDO: 'OT 5510712' também aparece como '5510712', 'OM 20000301' como
+    'OM20000301', 'CC 1000-2000' como 'CC1000-2000'."""
     ref = (ref or '').strip()
     saida = [ref]
     junto = re.sub(r'\s+', '', ref)
@@ -143,7 +143,7 @@ def _chave_produto(descricao):
 
 
 def _mesmo_produto(a, b):
-    """Mesma descricaoção sem espaços e pontuação ("POL. A 218 V30" = "POL.A 218 V30"), ou uma é o começo da
+    """Mesma descrição sem espaços e pontuação ("POL. A 500 V30" = "POL.A 500 V30"), ou uma é o começo da
     outra (o ERP corta ou omite a embalagem: "PA66 IND FV30 PRETO (NB) 25KG" x "... 25KG 5H4")."""
     ca, cb = _chave_produto(a), _chave_produto(b)
     if not ca or not cb:
@@ -320,7 +320,7 @@ class Resolvedor:
                  GROUP BY i.COD_PRODUTO, pr.DESCRICAO ORDER BY COUNT(*) DESC""", COD_FILIAL, *self._tomadores(cod_tomador)))
 
     def _produto_no_cadastro(self, descricao):
-        """Produtos do cadastro geral (PRODUTOS) com a mesma descricaoção (ver _mesmo_produto)."""
+        """Produtos do cadastro geral (PRODUTOS) com a mesma descrição (ver _mesmo_produto)."""
         termos = [t for t in re.split(r'[^A-Z0-9]+', normalizar(descricao)) if t][:3]
         if not termos:
             return []
@@ -330,7 +330,7 @@ class Resolvedor:
 
     def produto(self, cod_tomador, item, generico=None):
         """generico: COD_PRODUTO que o cliente usa quando o material não está cadastrado (Delta: 18 DIVERSOS).
-        Com ele, um nome só parecido não é sugerido: "POL.A 218 V40 BK 21N" não é o "POL.A 218 V30 BK 34NG"."""
+        Com ele, um nome só parecido não é sugerido: "POL.A 500 V40 BK 43T" não é o "POL.A 500 V30 BK 56QR"."""
         codigo, descricao = item.get('material_codigo'), item.get('material_descricao')
         for chave in (f'COD:{codigo}' if codigo else None, f'DESC:{normalizar(descricao)}' if descricao else None):
             aprendido = chave and self.aprendido('produto', cod_tomador, chave)
@@ -356,7 +356,7 @@ class Resolvedor:
                 p = no_cadastro[0]
                 extras = [{'valor': c['COD_PRODUTO'], 'rotulo': f"{c['COD_PRODUTO']} · {c['DESCRICAO']}"} for c in no_cadastro[:3]]
                 return _sugestao(p['COD_PRODUTO'], f"{p['COD_PRODUTO']} · {p['DESCRICAO']}", 'media',
-                                 'cadastro de produtos (mesma descricaoção)', extras + candidatos)
+                                 'cadastro de produtos (mesma descrição)', extras + candidatos)
         if generico:
             g = next((h for h in historico if int(h['COD_PRODUTO']) == int(generico)), None)
             if g is None:
@@ -755,7 +755,7 @@ class Resolvedor:
             return tomador, _sugestao(c['COD_CLIENTE'], self.rotulo_cliente(c), confianca, origem, candidatos)
 
         # Aprendido: remetente e terminal são guardados juntos. Terminal aprendido sem o remetente é de antes
-        # da separação (o fornecedor ia no terminal: OMEGA na PC 114412) e não vale sozinho.
+        # da separação (o fornecedor ia no terminal: OMEGA na PC 204410) e não vale sozinho.
         chave = f'{normalizar(nome)}|{normalizar(cidade)}'
         rem_aprendido, ter_aprendido = self.aprendido('remetente', cod_tomador, chave), self.aprendido('terminal_coleta', cod_tomador, chave)
         if rem_aprendido and self.cliente(rem_aprendido):

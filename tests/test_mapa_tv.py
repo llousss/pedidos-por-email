@@ -39,7 +39,7 @@ def _tv(modulo):
     """Cliente com a sessão de TV aberta pelo token."""
     c = modulo.app.test_client()
     r = c.get(f'/mapa?tv=1&token={TOKEN}')
-    assert r.status_code == 302 and r.headers['Location'] == '/mapa?tv=1'  # o token sai do enderecoço
+    assert r.status_code == 302 and r.headers['Location'] == '/mapa?tv=1'  # o token sai do endereço
     return c
 
 

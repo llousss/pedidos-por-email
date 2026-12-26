@@ -14,26 +14,26 @@ from test_fluxo import ConexaoFalsa, ResolvedorFalso, _proposta, _sug  # noqa: E
 
 
 @pytest.mark.parametrize('ref, esperado', [
-    ('OT 5460998', '5460998'), ('OM 24497351', 'OM24497351'), ('CC 7592-7118', 'CC7592-7118'),
-    ('4121961551', '4121961551'), (None, None),
+    ('OT 5510712', '5510712'), ('OM 20000301', 'OM20000301'), ('CC 1000-2000', 'CC1000-2000'),
+    ('7000000101', '7000000101'), (None, None),
 ])
 def test_limpar_ref_no_formato_do_operacional(ref, esperado):
     assert limpar_ref(ref) == esperado
 
 
 def test_variantes_da_referencia_acham_a_pc_digitada_sem_prefixo():
-    assert depara.variantes_ref('OT 5460998') == ['OT 5460998', 'OT5460998', '5460998']
-    assert depara.variantes_ref('4121961551') == ['4121961551']
+    assert depara.variantes_ref('OT 5510712') == ['OT 5510712', 'OT5510712', '5510712']
+    assert depara.variantes_ref('7000000101') == ['7000000101']
 
 
 def test_ref_repetida_procura_todas_as_variantes_e_traz_a_pv(monkeypatch):
     chamadas = []
     resolvedor = depara.Resolvedor(conn=None)
     monkeypatch.setattr(resolvedor, '_linhas', lambda sql, *p: chamadas.append((sql, p)) or [])
-    resolvedor.ja_cadastrada(1302, 'OT 5460998')
+    resolvedor.ja_cadastrada(1302, 'OT 5510712')
     sql, params = chamadas[-1]
     assert 'PROGRAMACAO_VEICULO' in sql and 'PV' in sql
-    assert {'OT 5460998', 'OT5460998', '5460998'} <= set(params)
+    assert {'OT 5510712', 'OT5510712', '5510712'} <= set(params)
 
 
 @pytest.mark.parametrize('quantidade, especie, esperado', [
@@ -82,7 +82,7 @@ class _ResolvedorTerminais(depara.Resolvedor):
 
 
 class _ResolvedorAlfa(_ResolvedorTerminais):
-    """Alfa Jacareí: a OMEGA entrou uma vez como terminal (PC 114412, errada) e é fornecedor 10 vezes."""
+    """Alfa Jacareí: a OMEGA entrou uma vez como terminal (PC 204410, errada) e é fornecedor 10 vezes."""
     TERMINAIS = [_cli(3101, 'OPL LOGISTICA LTDA', 'OPL', 'CAMPINAS', 525, 3379),
                  _cli(2201, 'OMEGA EQUIPAMENTOS E SOLUCOES S/A', 'OMEGA', 'CAMPINAS', 1, 3379)]
     FORNECEDORES = [_cli(2101, 'ZETA LEME  ENGENHARIA DE VALVULAS  E EQUIPAMENTOS LTDA', 'ZETA', 'LEME', 34),
@@ -112,7 +112,7 @@ def test_terminal_de_coleta_pelo_historico_e_unidade_propria():
 
 
 def test_coleta_no_fornecedor_vai_no_remetente_e_nao_no_terminal():
-    """PC 114435: Zeta Leme -> Alfa Jacareí saiu com remetente Alfa e terminal OMEGA (por "EQUIPAMENTOS")."""
+    """PC 204430: Zeta Leme -> Alfa Jacareí saiu com remetente Alfa e terminal OMEGA (por "EQUIPAMENTOS")."""
     r = _ResolvedorAlfa()
     rem, ter = _coleta(r, 'ZETA LEME ENGENHARIA DE VALVULAS EQUIPAMENTOS LTDA', 'LEME', ALFA, {'nome': 'Alfa Química'})
     assert rem['valor'] == 2101 and rem['confianca'] == 'alta' and ter['valor'] is None
@@ -130,9 +130,9 @@ def test_fornecedor_novo_pede_o_remetente():
 
 def test_local_de_coleta_aprendido():
     r = _ResolvedorAlfa()
-    r.aprendido = lambda tipo, cod_tomador, chave: {'remetente': '13152', 'terminal_coleta': ''}[tipo] if chave.startswith('CORREIAS') else None
+    r.aprendido = lambda tipo, cod_tomador, chave: {'remetente': '90433', 'terminal_coleta': ''}[tipo] if chave.startswith('CORREIAS') else None
     rem, ter = _coleta(r, 'Correias Taurus', 'Louveira', ALFA, {'nome': 'Alfa Química'})
-    assert rem['valor'] == 13152 and rem['origem'] == 'já confirmado antes' and ter['valor'] is None
+    assert rem['valor'] == 90433 and rem['origem'] == 'já confirmado antes' and ter['valor'] is None
 
 
 def test_terminal_aprendido_vale_ate_para_sem_terminal():
@@ -143,7 +143,7 @@ def test_terminal_aprendido_vale_ate_para_sem_terminal():
 
 
 def test_terminal_aprendido_antes_da_separacao_nao_vale_sozinho():
-    """PC 114412 ensinou "OMEGA" = terminal (sem remetente aprendido): agora a OMEGA é fornecedor."""
+    """PC 204410 ensinou "OMEGA" = terminal (sem remetente aprendido): agora a OMEGA é fornecedor."""
     r = _ResolvedorAlfa()
     r.aprendido = lambda tipo, cod_tomador, chave: '2201' if tipo == 'terminal_coleta' else None
     rem, ter = _coleta(r, 'OMEGA Equipamentos e Soluções', 'Campinas', ALFA, {'nome': 'Alfa Química'})
@@ -175,17 +175,17 @@ def test_terminal_pendente_pede_conferencia_e_confirmar_resolve():
 
 
 def test_terminais_vao_na_programacao_carga_e_em_cada_item():
-    proposta = _proposta(terminal_coleta=_sug(3301), terminal_entrega=_sug(12116))
+    proposta = _proposta(terminal_coleta=_sug(3301), terminal_entrega=_sug(90444))
     prc, iprs = programacao.linhas_para_gravar(proposta, ResolvedorFalso(), 'joana')
-    assert (prc['TERMINAL_COLETA'], prc['TERMINAL_ENTREGA']) == (3301, 12116)
-    assert all((i['TERMINAL_COLETA'], i['TERMINAL_ENTREGA']) == (3301, 12116) for i in iprs)
+    assert (prc['TERMINAL_COLETA'], prc['TERMINAL_ENTREGA']) == (3301, 90444)
+    assert all((i['TERMINAL_COLETA'], i['TERMINAL_ENTREGA']) == (3301, 90444) for i in iprs)
     sem = programacao.linhas_para_gravar(_proposta(), ResolvedorFalso(), 'joana')[0]
     assert sem['TERMINAL_COLETA'] is None and sem['TERMINAL_ENTREGA'] is None
 
 
 def test_pc_repetida_mostra_a_pv():
-    d = tela._registro_pc({'CODIGO': 114286, 'INCLUIDO_POR': 'JOANA', 'INCLUIDO_EM': '2026-10-06 13:16', 'PV': 111223, 'PLACA_PV': 'TSC5F22'})
-    assert (d['pv'], d['placa_pv']) == (111223, 'TSC5F22')
+    d = tela._registro_pc({'CODIGO': 204210, 'INCLUIDO_POR': 'JOANA', 'INCLUIDO_EM': '2026-10-06 13:16', 'PV': 201120, 'PLACA_PV': 'TSC8H46'})
+    assert (d['pv'], d['placa_pv']) == (201120, 'TSC8H46')
 
 
 def _ot(ref, destino, hora, peso, produto, veiculo='CARRETA', data='2026-10-07'):
@@ -198,15 +198,15 @@ def _ot(ref, destino, hora, peso, produto, veiculo='CARRETA', data='2026-10-07')
 
 def test_mesmo_destinatario_e_horario_vira_uma_pc_com_dois_produtos():
     import processamento
-    cargas = [_ot('5434439', 'OMICRON DO BRASIL LTDA', '15:30', 11760, 'OMISIL 38A'),
-              _ot('5434460', 'OMICRON DO BRASIL LTDA', '15:30', 2400, 'OMISIL 333'),
-              _ot('5434461', 'PHI ESSENCIAS', '11:30', 7840, 'OMISIL 38AB')]
+    cargas = [_ot('5510406', 'OMICRON DO BRASIL LTDA', '15:30', 11760, 'OMISIL 45C'),
+              _ot('5510407', 'OMICRON DO BRASIL LTDA', '15:30', 2400, 'OMISIL 555'),
+              _ot('5510408', 'PHI ESSENCIAS', '11:30', 7840, 'OMISIL 45CD')]
     saida, juntadas = processamento.agrupar_mesmo_veiculo(cargas)
-    assert len(saida) == 2 and juntadas == ['5434439/5434460']
+    assert len(saida) == 2 and juntadas == ['5510406/5510407']
     omicron = saida[0]
-    assert [i['material_descricao'] for i in omicron['itens']] == ['OMISIL 38A', 'OMISIL 333']
-    assert omicron['ref_cliente'] == '5434439/5434460' and all(i['ref_cliente'] == '5434439/5434460' for i in omicron['itens'])
-    assert saida[1]['ref_cliente'] == '5434461' and len(saida[1]['itens']) == 1
+    assert [i['material_descricao'] for i in omicron['itens']] == ['OMISIL 45C', 'OMISIL 555']
+    assert omicron['ref_cliente'] == '5510406/5510407' and all(i['ref_cliente'] == '5510406/5510407' for i in omicron['itens'])
+    assert saida[1]['ref_cliente'] == '5510408' and len(saida[1]['itens']) == 1
 
 
 @pytest.mark.parametrize('segunda', [
@@ -229,8 +229,8 @@ def test_pc_com_varias_ots_checa_cada_ot(monkeypatch):
         def ja_cadastrada(self, cod_remetente, ref):
             vistas.append(ref)
             return []
-    programacao.verificar_duplicadas(_proposta(ref_cliente='5434439/5434460'), R())
-    assert {'5434439/5434460', '5434439', '5434460'} <= set(vistas)
+    programacao.verificar_duplicadas(_proposta(ref_cliente='5510406/5510407'), R())
+    assert {'5510406/5510407', '5510406', '5510407'} <= set(vistas)
 
 
 def test_coleta_no_fornecedor_grava_o_cliente_no_tomador():
@@ -281,7 +281,7 @@ class _ResolvedorMontar(_ResolvedorAlfa):
         return {'valor': 1101, 'rotulo': '1101 · ALFA', 'confianca': 'alta', 'origem': 'histórico', 'candidatos': []}
 
     def produto(self, cod_tomador, item, generico=None):
-        return {'valor': 17709, 'rotulo': '17709', 'confianca': 'alta', 'origem': 'histórico', 'candidatos': []}
+        return {'valor': 90306, 'rotulo': '90306', 'confianca': 'alta', 'origem': 'histórico', 'candidatos': []}
 
     def linha(self, cod_remetente, cod_destinatario, cidade_entrega=None, cod_tomador=None, terminal_coleta=None):
         self.pedida = (cod_remetente, cod_destinatario, cod_tomador)
@@ -298,8 +298,8 @@ class _ResolvedorMontar(_ResolvedorAlfa):
 def test_montar_compra_no_fornecedor():
     r = _ResolvedorMontar()
     carga = {'coleta_nome': 'ZETA LEME ENGENHARIA DE VALVULAS EQUIPAMENTOS LTDA', 'coleta_cidade': 'LEME',
-             'itens': [{'destinatario_nome': 'ALFA QUIMICA S.A.', 'peso_kg': 12.5, 'ref_cliente': '4505273078'}],
-             'ref_cliente': '4505273078'}
+             'itens': [{'destinatario_nome': 'ALFA QUIMICA S.A.', 'peso_kg': 12.5, 'ref_cliente': '1000000104'}],
+             'ref_cliente': '1000000104'}
     p = programacao.montar(carga, {'nome': 'Alfa Química', 'cod_remetentes': [1101, 1102]}, r)
     assert (p['cod_tomador']['valor'], p['cod_tomador']['confianca']) == (1101, 'alta')  # a unidade que recebe
     assert p['cod_remetente']['valor'] == 2101 and p['terminal_coleta']['valor'] is None and p['cod_linha']['valor'] == 'LEMJAC'
@@ -338,7 +338,7 @@ class _ResolvedorBeta(_ResolvedorTerminais):
                         'CNPJ_NUM': '12.345.678/0002-01'},
                 1202: {**_cli(1202, 'BETA IND. E COM. DE POLIMEROS LTDA', 'BETA EMBU', 'EMBU'),
                         'CNPJ_NUM': '12.345.678/0009-70'},
-                3201: {**_cli(3201, 'SIGMALOG TRANSPORTES E LOGISTICA LTDA', 'SIGMALOG', 'EMBU'), 'CNPJ_NUM': '13.104.326/0002-91'}}
+                3201: {**_cli(3201, 'SIGMALOG TRANSPORTES E LOGISTICA LTDA', 'SIGMALOG', 'EMBU'), 'CNPJ_NUM': '78.901.234/0002-00'}}
     TERMINAIS = [_cli(3201, 'SIGMALOG TRANSPORTES E LOGISTICA LTDA', 'SIGMALOG', 'EMBU', 7)]
 
 
@@ -367,7 +367,7 @@ def test_montar_poe_a_beta_embu_no_tomador_e_no_remetente():
 
         def tomador_que_recebe(self, tomador, cfg, carga, destino, remetente=None):
             return tomador
-    carga = {'ref_cliente': '6103417212', 'coleta_nome': 'Sigmalog Rua das Flores, 100', 'coleta_cidade': 'Embu',
+    carga = {'ref_cliente': '2000000103', 'coleta_nome': 'Sigmalog Rua das Flores, 100', 'coleta_cidade': 'Embu',
              'itens': [{'destinatario_nome': 'CHI', 'peso_kg': 1532.88}]}
     r = R()
     proposta = programacao.montar(carga, {'nome': 'Beta'}, r)
@@ -377,9 +377,9 @@ def test_montar_poe_a_beta_embu_no_tomador_e_no_remetente():
 
 
 class _ResolvedorLinhaTerminal(_ResolvedorLinha):
-    """Beta SBC (mun 4900) com a carga na Beta Embu (1202, mun 1510) para Rio Claro (16678)."""
+    """Beta SBC (mun 4900) com a carga na Beta Embu (1202, mun 1510) para Rio Claro (90422)."""
     def cliente(self, codigo):
-        return {'COD_CLIENTE': codigo, 'COD_MUNICIPIO': {1201: 4900, 1202: 1510, 16678: 3001}.get(int(codigo), 1)}
+        return {'COD_CLIENTE': codigo, 'COD_MUNICIPIO': {1201: 4900, 1202: 1510, 90422: 3001}.get(int(codigo), 1)}
 
     def _linhas(self, sql, *params):
         self.consultas.append((sql, params))
@@ -392,8 +392,8 @@ class _ResolvedorLinhaTerminal(_ResolvedorLinha):
 
 def test_com_terminal_de_coleta_a_linha_sai_da_cidade_do_terminal():
     r = _ResolvedorLinhaTerminal()
-    assert r.linha(1201, 16678, None, 1201, terminal_coleta=1202)['valor'] == 'EMBRCL'
+    assert r.linha(1201, 90422, None, 1201, terminal_coleta=1202)['valor'] == 'EMBRCL'
     historicos = [(s, p) for s, p in r.consultas if 'GROUP BY UPPER(p.COD_LINHA)' in s]
     assert historicos and all('p.TERMINAL_COLETA = ?' in s and p[:3] == ('EMB', 1, 1202) for s, p in historicos)  # só linhas EMB...
-    assert _ResolvedorLinhaTerminal().linha(1201, 16678, None, 1201)['valor'] == 'SBCRCL'  # sem terminal: do remetente
-    assert depara.Resolvedor.chave_linha(1201, 16678, 1201, 1202) == (1201, 'T1202>16678')
+    assert _ResolvedorLinhaTerminal().linha(1201, 90422, None, 1201)['valor'] == 'SBCRCL'  # sem terminal: do remetente
+    assert depara.Resolvedor.chave_linha(1201, 90422, 1201, 1202) == (1201, 'T1202>90422')
