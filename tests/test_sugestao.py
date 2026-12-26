@@ -18,9 +18,10 @@ GUARULHOS = (-23.4628, -46.5333)
 def _veiculo(placa='ABC1D23', **extra):
     v = {'placa': placa, 'placa_carreta': None, 'tipo': '2', 'cod_frota': 5, 'frota': 'CAMINHAO TRUCK', 'terceiro': False,
          'eixos': 3, 'lotacao': 12000.0, 'base': 'CAMPINAS', 'cod_motorista': 84, 'motorista': 'JOAO SILVA',
-         'motorista_ativo': True, 'cnh_vence': datetime(2028, 1, 1), 'posicao': CAMPINAS,
+         'motorista_ativo': True, 'cnh_vence': datetime(2099, 12, 31), 'posicao': CAMPINAS,
          'posicao_em': AGORA - timedelta(minutes=3), 'velocidade': 0, 'ignicao': False, 'cidade': 'CAMPINAS',
-         'checklist_vence': datetime(2026, 12, 1), 'mopp_vence': datetime(2028, 1, 1), 'manutencao': False}
+         # longe de vencer: o teste do mapa usa datetime.now(), não o AGORA, e uma data próxima quebraria sozinha
+         'checklist_vence': datetime(2099, 12, 31), 'mopp_vence': datetime(2099, 12, 31), 'manutencao': False}
     v.update(extra)
     return v
 

@@ -24,8 +24,9 @@ VEICULOS = {
     'INA3T33': {'COD_VEICULO': 'INA3T33', 'SITUACAO': '3', 'CATEGORIA_VEICULO': '2', 'COD_FROTA': 5, 'FROTA': 'CAMINHAO TRUCK', 'PLACA_CARRETA': None, 'COD_MOTORISTA': 84},
     'BAI2X22': {'COD_VEICULO': 'BAI2X22', 'SITUACAO': '2', 'CATEGORIA_VEICULO': '2', 'COD_FROTA': 5, 'FROTA': 'CAMINHAO TRUCK', 'PLACA_CARRETA': None, 'COD_MOTORISTA': 84},
 }
+# 84 com CNH longe de vencer: os testes das rotas (fixture tela_veiculos) conferem contra a data de hoje, não o HOJE
 MOTORISTAS = {
-    84: {'COD_MOTORISTA': 84, 'NOME_MOTORISTA': 'JOAO SILVA', 'FONE_CELULAR': '(019) 99123-4567', 'SITUACAO': 'A', 'VALIDADE_CNH': datetime(2027, 5, 1)},
+    84: {'COD_MOTORISTA': 84, 'NOME_MOTORISTA': 'JOAO SILVA', 'FONE_CELULAR': '(019) 99123-4567', 'SITUACAO': 'A', 'VALIDADE_CNH': datetime(2099, 12, 31)},
     85: {'COD_MOTORISTA': 85, 'NOME_MOTORISTA': 'PEDRO SEM CEL', 'FONE_CELULAR': '', 'SITUACAO': 'A', 'VALIDADE_CNH': datetime(2026, 11, 5)},
     86: {'COD_MOTORISTA': 86, 'NOME_MOTORISTA': 'ANTIGO', 'FONE_CELULAR': '11999998888', 'SITUACAO': 'I', 'VALIDADE_CNH': None},
     87: {'COD_MOTORISTA': 87, 'NOME_MOTORISTA': 'CNH VENCIDA', 'FONE_CELULAR': '19991112222', 'SITUACAO': 'A', 'VALIDADE_CNH': datetime(2026, 9, 1)},
@@ -411,8 +412,9 @@ def tela_veiculos(monkeypatch):
                  assunto='Coleta', data=datetime.now(), corpo='OT 5432730', anexos=[]),
         'pronta', remetente_id=modulo.CFG['remetentes'][0]['id'])
     modulo.DB.substituir_cargas(mensagem_id, [({'ref_cliente': '5432730'}, _proposta())])
-    # a carga de _proposta é produto perigoso (SIM 33/1090): os motoristas da tela têm MOPP válido
-    mopp = {('COD_MOTORISTA', 84): datetime(2028, 1, 1), ('COD_MOTORISTA', 85): datetime(2028, 1, 1)}
+    # a carga de _proposta é produto perigoso (SIM 33/1090): os motoristas da tela têm MOPP válido (longe de vencer:
+    # a rota confere contra a data de hoje)
+    mopp = {('COD_MOTORISTA', 84): datetime(2099, 12, 31), ('COD_MOTORISTA', 85): datetime(2099, 12, 31)}
     monkeypatch.setattr(modulo, 'conectar_erp', lambda: ConexaoTabela(cursos=mopp))
     monkeypatch.setattr(modulo, 'Resolvedor', lambda conn, **kw: ResolvedorFalso())
     c = modulo.app.test_client()

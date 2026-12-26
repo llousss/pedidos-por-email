@@ -17,6 +17,37 @@ from test_mapa_tv import TOKEN  # noqa: E402
 
 
 # ---- mapa.CacheCurto
+class _EventoContado(threading.Event):
+    """Evento que anota quem já está esperando nele (para o teste não depender de um sleep)."""
+    def __init__(self):
+        super().__init__()
+        self.esperando = []
+
+    def wait(self, timeout=None):
+        self.esperando.append(1)
+        return super().wait(timeout)
+
+
+class _LeituraContada(mapa._Leitura):
+    __slots__ = ()
+
+    def __init__(self):
+        super().__init__()
+        self.pronta = _EventoContado()
+
+
+def _esperar_na_fila(cache, quantos, chave='a', limite=10):
+    """Espera os outros pedidos chegarem e ficarem esperando a leitura em andamento (antes era sleep(0.1): numa máquina
+    lenta uma thread que chegasse depois da leitura terminar faria uma leitura nova e o teste falharia à toa)."""
+    fim = time.monotonic() + limite
+    while time.monotonic() < fim:
+        leitura = cache._lendo.get(chave)
+        if leitura is not None and len(leitura.pronta.esperando) >= quantos:
+            return
+        time.sleep(0.005)
+    raise AssertionError(f'os {quantos} pedidos não chegaram a esperar a leitura em {limite} s')
+
+
 def test_cache_guarda_ate_vencer_e_invalidar_descarta(monkeypatch):
     agora = [1000.0]
     monkeypatch.setattr(mapa.time, 'monotonic', lambda: agora[0])
@@ -58,19 +89,20 @@ def test_cache_leitura_de_antes_da_gravacao_nao_fica_guardada():
     assert cache.obter('a', 60, ler_e_alguem_grava) == 2
 
 
-def test_cache_uma_leitura_por_chave_ao_mesmo_tempo():
+def test_cache_uma_leitura_por_chave_ao_mesmo_tempo(monkeypatch):
+    monkeypatch.setattr(mapa, '_Leitura', _LeituraContada)
     cache, lidas = mapa.CacheCurto(), []
     liberar = threading.Event()
 
     def lenta():
         lidas.append(1)
-        liberar.wait(2)
+        liberar.wait(10)
         return 'frota'
     resultados = []
     threads = [threading.Thread(target=lambda: resultados.append(cache.obter('a', 60, lenta))) for _ in range(4)]
     for t in threads:
         t.start()
-    time.sleep(0.1)
+    _esperar_na_fila(cache, 3)
     liberar.set()
     for t in threads:
         t.join(3)
@@ -78,15 +110,16 @@ def test_cache_uma_leitura_por_chave_ao_mesmo_tempo():
 
 
 
-def test_cache_quem_esperou_fica_com_o_erro_e_com_o_que_nao_e_guardado():
+def test_cache_quem_esperou_fica_com_o_erro_e_com_o_que_nao_e_guardado(monkeypatch):
     # ERP fora: os pedidos que chegaram durante a leitura não vão ao ERP um atrás do outro (threads presas)
+    monkeypatch.setattr(mapa, '_Leitura', _LeituraContada)
     for resultado in ('erro', 'nao_guarda'):
         cache, lidas = mapa.CacheCurto(), []
         liberar = threading.Event()
 
         def lenta():
             lidas.append(1)
-            liberar.wait(2)
+            liberar.wait(10)
             if resultado == 'erro':
                 raise pyodbc.Error('ERP fora')
             return 'parcial'
@@ -100,7 +133,7 @@ def test_cache_quem_esperou_fica_com_o_erro_e_com_o_que_nao_e_guardado():
         threads = [threading.Thread(target=pedir) for _ in range(4)]
         for t in threads:
             t.start()
-        time.sleep(0.1)
+        _esperar_na_fila(cache, 3)
         liberar.set()
         for t in threads:
             t.join(3)
