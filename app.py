@@ -876,9 +876,13 @@ def cadastrar(carga_id):
     if faltas:
         return jsonify(erro='Falta preencher: ' + ', '.join(faltas), pendencias=faltas), 422
     usuario = usuario_atual()
+    # Conecta antes de reservar: com o ERP fora do ar, a carga nem chega a ficar "Gravando…".
+    conn, erro = _conectar_ou_503()
+    if erro:
+        return erro
     if not SIMULACAO and not DB.reservar_carga(carga_id, usuario):
+        _fechar(conn)
         return jsonify(erro='Outra pessoa está cadastrando esta carga agora. Atualize a página.'), 409
-    conn = conectar_erp()
     codigo = cod_pv = None
     try:
         resolvedor = Resolvedor(conn, aprendido=DB.depara, veiculos=CFG.get('veiculos'))
@@ -907,9 +911,9 @@ def cadastrar(carga_id):
         DB.auditar(usuario, 'erro_cadastro', carga['mensagem_id'], carga_id, str(erro_banco)[:500])
         return jsonify(erro=f'O ERP recusou a gravação: {erro_banco}'), 500
     finally:
-        conn.close()
         if not SIMULACAO and codigo is None:
             DB.atualizar_carga(carga_id, status='pendente')  # não gravou: libera a reserva
+        _fechar(conn)
     programacao.confirmar_tudo(proposta)
     agora_iso = datetime.now().isoformat(timespec='seconds')
     DB.atualizar_carga(carga_id, proposta=proposta, status='cadastrada', codigo_prc=codigo, usuario=usuario,
@@ -1002,6 +1006,14 @@ def _conectar_ou_503():
     except pyodbc.Error:
         log.exception('Não consegui conectar no ERP')
         return None, (jsonify(erro='Não consegui consultar o ERP agora. Tente de novo em instantes.'), 503)
+
+
+def _fechar(conn):
+    """Fecha sem levantar: com a conexão caída o close() falha e esconderia o resultado do cadastro."""
+    try:
+        conn.close()
+    except pyodbc.Error:
+        log.warning('A conexão com o ERP já tinha caído ao fechar', exc_info=True)
 
 
 def _carga_para_veiculo(carga_id):
