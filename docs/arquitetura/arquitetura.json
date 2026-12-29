@@ -1,5 +1,5 @@
 {
-  "gerado_em": "2026-12-08",
+  "gerado_em": "2026-12-29",
   "projeto": {
     "nome": "Pedidos por e-mail",
     "descricao": "Lê a caixa de e-mail em que os clientes de uma transportadora pedem coleta, monta a programação de carga com os códigos do ERP e deixa o operador conferir antes de gravar. Telas irmãs: Veículos, Encaixe e Mapa da frota.",
@@ -770,7 +770,7 @@
         {
           "de": "app-flask",
           "para": "sqlite",
-          "texto": "Reserva a carga: pendente → gravando"
+          "texto": "Com a conexão ao ERP aberta, reserva a carga: pendente → gravando"
         },
         {
           "de": "app-flask",
@@ -910,29 +910,6 @@
   ],
   "gargalos": [
     {
-      "id": "carga-presa-gravando",
-      "titulo": "Carga pode ficar presa em \"Gravando…\"",
-      "severidade": "media",
-      "componentes": [
-        "app-flask",
-        "sqlite",
-        "erp"
-      ],
-      "sintoma": "A carga aparece como \"Gravando…\" para sempre e ninguém consegue cadastrá-la pela tela.",
-      "causa": "/cadastrar reserva a carga (pendente → gravando) e só depois abre a conexão com o ERP, fora do try; se a conexão falha, o finally que devolve a carga para pendente não roda. Na subida, nada recupera cargas em gravando.",
-      "impacto": "Falha rara (ERP fora do ar no clique), mas o pedido some da fila de pendentes sem aviso e só volta mexendo no SQLite.",
-      "evidencia": [
-        "app.py:879",
-        "app.py:881",
-        "app.py:883",
-        "app.py:909",
-        "app.py:911",
-        "armazenamento.py:434"
-      ],
-      "sugestao": "Abrir a conexão dentro do try (ou liberar a reserva num except em volta dela) e, na subida, voltar para pendente as cargas em gravando sem código.",
-      "esforco": "P"
-    },
-    {
       "id": "reprocessar-sincrono",
       "titulo": "Reprocessar e Remontar chamam IA e ERP dentro da requisição",
       "severidade": "media",
@@ -951,12 +928,12 @@
       "causa": "reprocessar chama PROCESSADOR.processar de forma síncrona (Gemini com timeout de 120 s e até 4 tentativas, mais o ERP); remontar refaz o de-para de todas as cargas pendentes na mesma requisição.",
       "impacto": "Cada clique segura uma das 8 threads do Waitress; vários ao mesmo tempo atrasam fila, Veículos e Mapa.",
       "evidencia": [
-        "app.py:1796",
-        "app.py:1806",
+        "app.py:1808",
+        "app.py:1818",
         "processamento.py:290",
         "ia_extracao.py:62",
         "ia_extracao.py:64",
-        "app.py:1932"
+        "app.py:1944"
       ],
       "sugestao": "Usar o _disparar do Processador (thread + semáforo) e deixar a tela acompanhar pelo vigia de 3 s que já existe para mensagens em leitura.",
       "esforco": "P"
@@ -1035,9 +1012,29 @@
         "sugestao.py:163",
         "sugestao.py:179",
         "sugestao.py:243",
-        "app.py:1191"
+        "app.py:1203"
       ],
       "sugestao": "Definir conn.timeout (como o gateway faz) e pré-carregar a Memoria na subida, em segundo plano.",
+      "esforco": "P"
+    },
+    {
+      "id": "gravando-apos-reinicio",
+      "titulo": "Serviço encerrado no meio do cadastro deixa a carga em \"Gravando…\"",
+      "severidade": "baixa",
+      "componentes": [
+        "app-flask",
+        "sqlite",
+        "erp"
+      ],
+      "sintoma": "Depois de uma queda de energia ou reinício durante a gravação, a carga continua como \"Gravando…\" e não aceita novo cadastro pela tela.",
+      "causa": "A reserva (pendente → gravando) fica no SQLite e só é liberada pelo finally do próprio /cadastrar. Se o processo é encerrado antes, o finally não roda e, na subida, nada procura cargas em gravando.",
+      "impacto": "Raro (precisa coincidir com a gravação), mas exige conferir no ERP se a PC foi criada e acertar o SQLite.",
+      "evidencia": [
+        "app.py:883",
+        "app.py:915",
+        "armazenamento.py:434"
+      ],
+      "sugestao": "Na subida, listar as cargas em gravando sem código para conferência, em vez de devolver direto para pendente: a PC pode já ter sido gravada no ERP e o cadastro sairia em dobro.",
       "esforco": "P"
     },
     {
@@ -1074,9 +1071,9 @@
       "causa": "_info_da_carga roda para cada carga aberta e cada uma faz até 3 SELECTs; mitigado por um cache de 10 min por carga.",
       "impacto": "Custo proporcional ao número de cargas sem veículo no período.",
       "evidencia": [
-        "app.py:1506",
-        "app.py:1426",
-        "app.py:1430"
+        "app.py:1518",
+        "app.py:1438",
+        "app.py:1442"
       ],
       "sugestao": "Ler coleta, ONU e cliente de todas as cargas numa consulta com IN, em lotes.",
       "esforco": "M"

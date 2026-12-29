@@ -1,11 +1,11 @@
 {
- "gerado_em": "2026-12-08T11:50:46",
+ "gerado_em": "2026-12-29T10:04:03",
  "projeto": "pedidos-por-email",
  "totais": {
-  "arquivos": 58,
-  "linhas": 17871,
+  "arquivos": 59,
+  "linhas": 17955,
   "por_linguagem": {
-   "Python": 10634,
+   "Python": 10718,
    "JavaScript": 4511,
    "CSS": 1880,
    "HTML": 797,
@@ -14,19 +14,19 @@
   }
  },
  "git": {
-  "commits": 2,
-  "commits_90d": 2,
+  "commits": 3,
+  "commits_90d": 3,
   "primeiro_commit": "2026-12-02",
   "ultimo_commit": {
-   "hash": "8ddf87b",
-   "data": "2026-12-07",
-   "mensagem": "Modo demonstração, telas e selo do CI"
+   "hash": "9c3a895",
+   "data": "2026-12-08",
+   "mensagem": "Mapa interativo da arquitetura (docs/arquitetura) e link no README"
   }
  },
  "arvore": {
   "nome": ".",
   "caminho": "",
-  "linhas": 17871,
+  "linhas": 17955,
   "filhos": [
    {
     "nome": "static",
@@ -82,7 +82,7 @@
    {
     "nome": "tests",
     "caminho": "tests",
-    "linhas": 2761,
+    "linhas": 2835,
     "filhos": [
      {
       "nome": "test_veiculos.py",
@@ -145,6 +145,11 @@
       "linhas": 99
      },
      {
+      "nome": "test_cadastro_reserva.py",
+      "caminho": "tests/test_cadastro_reserva.py",
+      "linhas": 74
+     },
+     {
       "nome": "test_demo.py",
       "caminho": "tests/test_demo.py",
       "linhas": 60
@@ -174,7 +179,7 @@
    {
     "nome": "app.py",
     "caminho": "app.py",
-    "linhas": 1661
+    "linhas": 1671
    },
    {
     "nome": "depara.py",
@@ -393,8 +398,8 @@
   },
   {
    "caminho": "app.py",
-   "linhas": 1661,
-   "linhas_total": 1932,
+   "linhas": 1671,
+   "linhas_total": 1944,
    "linguagem": "Python",
    "commits_90d": 1
   },
@@ -672,6 +677,13 @@
    "commits_90d": 1
   },
   {
+   "caminho": "tests/test_cadastro_reserva.py",
+   "linhas": 74,
+   "linhas_total": 95,
+   "linguagem": "Python",
+   "commits_90d": 0
+  },
+  {
    "caminho": "templates/mapa.html",
    "linhas": 72,
    "linhas_total": 75,
@@ -886,163 +898,163 @@
   },
   {
    "arquivo": "app.py",
-   "linha": 1018,
+   "linha": 1030,
    "metodos": "GET",
    "caminho": "/veiculos"
   },
   {
    "arquivo": "app.py",
-   "linha": 1025,
+   "linha": 1037,
    "metodos": "GET",
    "caminho": "/api/veiculos"
   },
   {
    "arquivo": "app.py",
-   "linha": 1091,
+   "linha": 1103,
    "metodos": "POST",
    "caminho": "/api/carga/<int:carga_id>/veiculo"
   },
   {
    "arquivo": "app.py",
-   "linha": 1210,
+   "linha": 1222,
    "metodos": "GET",
    "caminho": "/encaixe"
   },
   {
    "arquivo": "app.py",
-   "linha": 1217,
+   "linha": 1229,
    "metodos": "GET",
    "caminho": "/api/carga/<int:carga_id>/sugestoes"
   },
   {
    "arquivo": "app.py",
-   "linha": 1270,
+   "linha": 1282,
    "metodos": "GET",
    "caminho": "/mapa"
   },
   {
    "arquivo": "app.py",
-   "linha": 1308,
+   "linha": 1320,
    "metodos": "GET",
    "caminho": "/api/mapa/frota"
   },
   {
    "arquivo": "app.py",
-   "linha": 1323,
+   "linha": 1335,
    "metodos": "GET",
    "caminho": "/api/mapa/coletas"
   },
   {
    "arquivo": "app.py",
-   "linha": 1475,
+   "linha": 1487,
    "metodos": "GET",
    "caminho": "/api/mapa/veiculo/<placa>/cargas"
   },
   {
    "arquivo": "app.py",
-   "linha": 1531,
+   "linha": 1543,
    "metodos": "GET",
    "caminho": "/api/mapa/rota/<placa>"
   },
   {
    "arquivo": "app.py",
-   "linha": 1575,
+   "linha": 1587,
    "metodos": "GET",
    "caminho": "/api/mapa/trecho"
   },
   {
    "arquivo": "app.py",
-   "linha": 1589,
+   "linha": 1601,
    "metodos": "GET",
    "caminho": "/api/mapa/rastro/<placa>"
   },
   {
    "arquivo": "app.py",
-   "linha": 1605,
+   "linha": 1617,
    "metodos": "GET",
    "caminho": "/api/mapa/cercas"
   },
   {
    "arquivo": "app.py",
-   "linha": 1615,
+   "linha": 1627,
    "metodos": "GET",
    "caminho": "/relatorios/mapa"
   },
   {
    "arquivo": "app.py",
-   "linha": 1625,
+   "linha": 1637,
    "metodos": "POST",
    "caminho": "/api/carga/<int:carga_id>/gerar-pv"
   },
   {
    "arquivo": "app.py",
-   "linha": 1672,
+   "linha": 1684,
    "metodos": "GET",
    "caminho": "/pv/<int:cod_pv>/ordem-coleta.pdf"
   },
   {
    "arquivo": "app.py",
-   "linha": 1692,
+   "linha": 1704,
    "metodos": "POST",
    "caminho": "/api/carga/<int:carga_id>/whatsapp"
   },
   {
    "arquivo": "app.py",
-   "linha": 1730,
+   "linha": 1742,
    "metodos": "POST",
    "caminho": "/api/carga/<int:carga_id>/descartar"
   },
   {
    "arquivo": "app.py",
-   "linha": 1780,
+   "linha": 1792,
    "metodos": "POST",
    "caminho": "/api/mensagem/<int:mensagem_id>/reprocessar"
   },
   {
    "arquivo": "app.py",
-   "linha": 1801,
+   "linha": 1813,
    "metodos": "POST",
    "caminho": "/api/remontar"
   },
   {
    "arquivo": "app.py",
-   "linha": 1814,
+   "linha": 1826,
    "metodos": "POST",
    "caminho": "/api/mensagem/<int:mensagem_id>/descartar"
   },
   {
    "arquivo": "app.py",
-   "linha": 1839,
+   "linha": 1851,
    "metodos": "POST",
    "caminho": "/api/mensagem/<int:mensagem_id>/restaurar"
   },
   {
    "arquivo": "app.py",
-   "linha": 1855,
+   "linha": 1867,
    "metodos": "POST",
    "caminho": "/api/carga/<int:carga_id>/restaurar"
   },
   {
    "arquivo": "app.py",
-   "linha": 1868,
+   "linha": 1880,
    "metodos": "POST",
    "caminho": "/api/upload"
   },
   {
    "arquivo": "app.py",
-   "linha": 1883,
+   "linha": 1895,
    "metodos": "GET",
    "caminho": "/api/buscar/<tipo>"
   },
   {
    "arquivo": "app.py",
-   "linha": 1900,
+   "linha": 1912,
    "metodos": "GET",
    "caminho": "/favicon.ico"
   },
   {
    "arquivo": "app.py",
-   "linha": 1905,
+   "linha": 1917,
    "metodos": "GET",
    "caminho": "/saude"
   }
@@ -1299,22 +1311,22 @@
    },
    {
     "tipo": "cache com trava",
-    "onde": "app.py:938",
+    "onde": "app.py:942",
     "trecho": "_TRAVA_PV = threading.Lock()  # um \"Gerar PV\"/\"Enviar WhatsApp\" por vez (o ERP ainda confere tudo na transação)"
    },
    {
     "tipo": "cache com trava",
-    "onde": "app.py:1076",
+    "onde": "app.py:1088",
     "trecho": "_TRAVA_VEICULO = threading.Lock()  # 'esperada': a conferência da placa de agora e a gravação vão juntas"
    },
    {
     "tipo": "thread",
-    "onde": "app.py:1191",
+    "onde": "app.py:1203",
     "trecho": "with ThreadPoolExecutor(len(leituras)) as grupo:"
    },
    {
     "tipo": "servidor WSGI",
-    "onde": "app.py:1932",
+    "onde": "app.py:1944",
     "trecho": "serve(app, host='0.0.0.0', port=PORTA, threads=8)"
    },
    {
