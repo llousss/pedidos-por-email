@@ -14,7 +14,7 @@ Os clientes pedem coleta por e-mail, cada um do seu jeito: texto solto, tabela c
 
 ```mermaid
 flowchart LR
-    A[Caixa de e-mail<br/>Gmail API, só leitura] --> B[Extração<br/>layout fixo ou Gemini]
+    A[Caixa de e-mail<br/>Gmail API, só leitura] --> B[Extração<br/>layout fixo ou API do Gemini]
     B --> C[De-para<br/>histórico do cliente no ERP]
     C --> D[Conferência<br/>origem de cada campo]
     D --> E[(ERP<br/>PC + PV numa transação)]
@@ -22,7 +22,7 @@ flowchart LR
 ```
 
 - **Gatilho:** a captura lê a caixa a cada 3 minutos (`GMAIL_INTERVALO_S`, escopo `gmail.readonly`); o operador também pode enviar `.eml`, PDF ou planilha pela tela. Só é processado e-mail de domínio cadastrado em `remetentes.json` e aprovado em SPF/DKIM.
-- **Extração:** clientes com layout fixo têm extrator próprio (`extratores/alfa_ot.py`, `beta_sap.py`, `delta_xlsx.py`); o resto vai ao Gemini, que só pode preencher um schema fixo, com o texto do e-mail marcado como dado.
+- **Extração:** clientes com layout fixo têm extrator próprio (`extratores/alfa_ot.py`, `beta_sap.py`, `delta_xlsx.py`); o resto vai à API do Gemini, que só pode preencher um schema fixo, com o texto do e-mail marcado como dado.
 - **De-para (`depara.py`):** cada campo (tomador, remetente, destinatário, produto, linha, terminais, frota) é resolvido pelo que o operador já confirmou antes, pelo CNPJ, pelo histórico de 18 meses do cliente e, por último, pelo cadastro geral. Cada valor sai como `{valor, rotulo, confianca, origem, candidatos}`; só confiança `alta` dispensa conferência.
 - **Conferência (`tela.py`, `templates/mensagem.html`):** cada valor aparece com a origem (E-mail, Histórico com percentual, Regra, IA ou Você) e ligado ao trecho do e-mail de onde saiu. Referência repetida em outra PC recente gera alerta e bloqueia até o operador confirmar.
 - **Gravação (`programacao.py`):** o clique em "Cadastrar" grava a programação de carga e os itens numa transação; com placa informada, a programação de veículo (PV) entra na mesma transação. Com o WhatsApp marcado, uma trigger do ERP põe a PV na fila do bot, que é outro sistema.
@@ -66,7 +66,7 @@ Mapa interativo com as camadas, os fluxos passo a passo e os gargalos, cada um a
 - JavaScript sem framework, Leaflet (local, sem CDN)
 - SQL Server (ERP) via `pyodbc`, SQL sempre parametrizado
 - SQLite (e-mails, cargas, de-para aprendido, usuários, auditoria)
-- Gemini no Vertex AI (`google-genai`), Gmail API
+- API do Gemini no Vertex AI (`google-genai`), Gmail API
 - `pypdf`, `openpyxl`, `xlrd` (leitura de anexos) e `fpdf2` (ordem de coleta em PDF)
 - OSRM e OpenStreetMap no mapa
 - pytest e GitHub Actions
@@ -89,9 +89,9 @@ O sistema depende do banco do ERP, com as tabelas de programação, clientes, pr
 
 - os testes rodam inteiros, com conexões falsas e SQLite temporário;
 - o login e a fila de e-mails abrem, porque vêm do banco local;
-- ler um e-mail novo não funciona: o de-para consulta o histórico no ERP, e o texto livre precisa do Gemini (`GOOGLE_PROJECT_ID` e credenciais).
+- ler um e-mail novo não funciona: o de-para consulta o histórico no ERP, e o texto livre precisa da API do Gemini (`GOOGLE_PROJECT_ID` e credenciais).
 
-### Modo demonstração (sem ERP, sem Gmail, sem Gemini)
+### Modo demonstração (sem ERP, sem Gmail, sem a API do Gemini)
 
 ```bat
 python -m venv .venv
@@ -122,7 +122,7 @@ captura_gmail.py    leitura da caixa (Gmail API)
 entrada.py          e-mail/anexos -> Mensagem
 processamento.py    fila de leitura, filtro de assunto, montagem das propostas
 extratores/         layout fixo (alfa_ot, beta_sap, delta_xlsx) e IA (ia_livre)
-ia_extracao.py      chamada ao Gemini
+ia_extracao.py      chamada à API do Gemini
 depara.py           texto do e-mail -> códigos do ERP, com confiança e origem
 programacao.py      proposta, gravação da PC e da PV
 veiculo.py          placa, motorista e conferências antes da PV
